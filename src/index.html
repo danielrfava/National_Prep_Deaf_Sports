@@ -5,40 +5,53 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>National Prep Deaf Sports</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-home.css" />
   </head>
-  <body class="landing-page landing-shell show-home">
-    <div class="video-background">
-      <video autoplay muted loop playsinline id="bgVideo">
-        <source src="./assets/videos/video_1.mp4" type="video/mp4" />
-        Your browser does not support the video tag.
-      </video>
-      <div class="video-overlay video-overlay-strong"></div>
-    </div>
+  <body class="public-page archive-home">
+    <header data-public-nav></header>
 
-    <header data-public-nav class="topbar public-topbar landing-topbar"></header>
+    <main class="archive-main">
+      <section class="archive-hero" aria-labelledby="archive-title">
+        <div class="archive-intro">
+          <h1 id="archive-title">Deaf prep<br />sports history<span>.</span></h1>
+          <p>Find the athletes, schools, and seasons that shaped Deaf high school sports.</p>
 
-    <main class="landing-content landing-content-home">
-      <div class="landing-center landing-center-home">
-        <section id="searchHero" class="search-hero">
-          <h1 class="home-headline">National Prep Deaf Sports</h1>
-          <p class="home-subheadline">
-            Search athletes, schools, seasons, and records across generations of Deaf sports.
-          </p>
-
-          <form class="home-search-form" action="search.html" method="get">
-            <label class="sr-only" for="homeSearch">Search athletes, schools, records, and history</label>
-            <input
-              id="homeSearch"
-              name="q"
-              type="search"
-              class="home-search-input"
-              placeholder="Search athletes, schools, records, and history"
-              autocomplete="off"
-            />
-            <button class="home-search-btn" type="submit">Search</button>
+          <form class="home-search-form archive-search" action="./search.html" method="get" role="search">
+            <label class="sr-only" for="homeSearch">Search athletes, schools, and records</label>
+            <input id="homeSearch" name="q" type="search"
+                   placeholder="Athlete or school" autocomplete="off" />
+            <button type="submit">Search</button>
           </form>
-        </section>
-      </div>
+          <a class="archive-records-link" href="./stats.html">Explore all records <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <div class="archive-media">
+          <video id="archiveVideo" playsinline preload="none"
+                 poster="./assets/videos/archive-poster.webp" aria-label="Deaf high school sports highlight footage">
+            <source src="./assets/videos/video_1.mp4" type="video/mp4" />
+          </video>
+          <button class="archive-video-trigger" id="archiveVideoTrigger" type="button">Play highlights</button>
+          <p class="archive-video-status" id="archiveVideoStatus" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section class="archive-discovery" aria-labelledby="archive-browse-title">
+        <h2 id="archive-browse-title">Browse the archive</h2>
+        <div class="archive-links">
+          <a href="./schools.html">
+            <span><strong>Schools</strong><small>Find a Deaf school or team</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a href="./stats.html?sport=football&amp;football_format=8-man">
+            <span><strong>8-Man Football</strong><small>Explore season and career records</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a href="./stats.html?sport=volleyball">
+            <span><strong>Volleyball</strong><small>Explore player stats by school and season</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
     </main>
 
     <footer data-public-footer></footer>
@@ -46,95 +59,34 @@
     <script type="module">
       import { mountPublicTopNav } from "./components/publicTopNav.js";
 
-      mountPublicTopNav({ active: "search", landing: true });
+      mountPublicTopNav({ active: "search" });
 
-      const video = document.getElementById("bgVideo");
-      const body = document.body;
       const searchInput = document.getElementById("homeSearch");
-      const searchForm = document.querySelector(".home-search-form");
-      const searchNavLinks = Array.from(document.querySelectorAll('[data-nav-key="search"]'));
-      const searchHero = document.getElementById("searchHero");
-      let searchActivated = false;
+      const video = document.getElementById("archiveVideo");
+      const videoTrigger = document.getElementById("archiveVideoTrigger");
+      const videoStatus = document.getElementById("archiveVideoStatus");
 
-      function activateSearchState() {
-        if (searchActivated) {
-          return;
-        }
-
-        searchActivated = true;
-        body.classList.add("show-home", "search-active");
-
-        if (video) {
-          video.classList.add("video-fade-out");
-          video.pause();
-        }
-      }
-
-      window.addEventListener("DOMContentLoaded", () => {
-        body.classList.add("show-home");
-
-        if (video) {
-          video.addEventListener(
-            "error",
-            () => {
-              body.classList.add("video-unavailable");
-            },
-            { once: true }
-          );
-          video.addEventListener(
-            "stalled",
-            () => {
-              body.classList.add("video-unavailable");
-            },
-            { once: true }
-          );
-          video.style.opacity = "1";
-          const playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {
-              body.classList.add("video-unavailable");
-            });
-          }
-        }
-      });
-
-      document.addEventListener("visibilitychange", () => {
-        if (!video) return;
-
-        if (document.hidden) {
-          video.pause();
-          return;
-        }
-
-        if (!searchActivated) {
-          const playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {
-              body.classList.add("video-unavailable");
-            });
-          }
-        }
-      });
-
-      searchNavLinks.forEach((searchNavLink) => {
-        searchNavLink.addEventListener("click", (event) => {
+      document.querySelectorAll('[data-nav-key="search"]').forEach(link => {
+        link.addEventListener("click", event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          activateSearchState();
-          searchHero?.scrollIntoView({ behavior: "smooth", block: "center" });
-          searchInput?.focus({ preventScroll: true });
+          searchInput.focus();
         });
       });
 
-      if (searchInput) {
-        searchInput.addEventListener("focus", activateSearchState);
-        searchInput.addEventListener("input", activateSearchState);
-      }
-
-      if (searchForm) {
-        searchForm.addEventListener("submit", () => {
-          activateSearchState();
-        });
-      }
+      videoTrigger.addEventListener("click", async () => {
+        videoStatus.hidden = true;
+        try {
+          video.muted = true;
+          await video.play();
+          video.controls = true;
+          videoTrigger.hidden = true;
+          video.focus();
+        } catch {
+          videoStatus.textContent = "Highlights are currently unavailable.";
+          videoStatus.hidden = false;
+        }
+      });
 
       async function initHomepageSearchEnhancements() {
         if (!searchInput) {
@@ -149,8 +101,6 @@
 
           attachSearchAutocomplete(searchInput, {
             onSelect(result) {
-              activateSearchState();
-
               if (result.type === "athlete") {
                 window.location.href = buildAthleteProfileHref(result);
                 return;
