@@ -1,12 +1,13 @@
 import { supabase } from "../supabaseClient.js";
+import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
-  buildAccountStatusHref,
   cleanAthleteDisplayName,
   extractAthleteClassTag,
   extractAthleteNameCandidates,
   normalizeAthleteIdentity,
 } from "../services/publicEntityService.js";
 import {
+  buildAccountStatusHref,
   buildActivationHref,
   fetchCurrentSessionProfile,
   isAdminProfile,
@@ -270,31 +271,9 @@ async function loadSchoolData() {
 }
 
 async function fetchSchoolRows() {
-  const rows = [];
-  const pageSize = 1000;
-  let start = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("raw_stat_rows")
-      .select("id, school_id, school, sport, season, stat_row")
-      .eq("school_id", currentUser.school_id)
-      .order("id", { ascending: true })
-      .range(start, start + pageSize - 1);
-
-    if (error) {
-      throw error;
-    }
-
-    const chunk = data || [];
-    rows.push(...chunk);
-    if (chunk.length < pageSize) {
-      break;
-    }
-
-    start += pageSize;
-  }
-
+  const rows = await fetchSchoolArchiveRows(
+    supabase, currentUser.school_id, "id, school_id, school, sport, season, stat_row"
+  );
   return normalizePublicRecordRows(rows);
 }
 
