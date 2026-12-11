@@ -1,6 +1,6 @@
 const attachmentModule = () => import("../../src/communityAttachment.mjs");
 const { createHmac } = require("node:crypto");
-const { SUPABASE_URL, getUserFromAccessToken, getUserProfile, respond } = require("./_supabase.js");
+const { ISOLATED_PILOT, SUPABASE_URL, getUserFromAccessToken, getUserProfile, respond } = require("./_supabase.js");
 
 const previewUrl = process.env.NPDS_COMMUNITY_SUPABASE_URL;
 const previewKey = process.env.NPDS_COMMUNITY_SERVICE_ROLE_KEY;
@@ -79,14 +79,18 @@ function validatePayload(kind, data, attachment) {
 }
 
 function getConfig() {
+  // The pilot's app, admin auth, and community intake share the test project.
+  // Netlify scopes these server settings to Deploy Previews only.
+  if (ISOLATED_PILOT) {
+    const key = process.env.NPDS_PILOT_SUPABASE_SERVICE_ROLE_KEY;
+    return key ? { base: SUPABASE_URL, key } : null;
+  }
   if (!previewUrl || !previewKey || !SUPABASE_URL || process.env.CONTEXT !== "deploy-preview") return null;
   try {
     const url = new URL(previewUrl);
     const main = new URL(SUPABASE_URL);
-    const isolatedPilot = process.env.NPDS_ISOLATED_PILOT === "true" && /^[a-z0-9]+\.supabase\.co$/.test(main.hostname) &&
-      main.hostname !== "qsxbtgkezugiaovkxrup.supabase.co";
     if (url.protocol !== "https:" || url.hostname === "qsxbtgkezugiaovkxrup.supabase.co" ||
-        (url.hostname === main.hostname && !isolatedPilot) || url.username || url.password) return null;
+        url.hostname === main.hostname || url.username || url.password) return null;
     return { base: url.origin, key: previewKey };
   } catch { return null; }
 }
