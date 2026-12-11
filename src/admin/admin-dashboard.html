@@ -778,46 +778,84 @@
       line-height: 1.45;
     }
 
+    .admin-mobile-nav { display: none; }
+    #adminAudits:not([hidden]) { display: grid; gap: 14px; }
+    #submissionFilters > summary { min-height: 44px; display: list-item; padding-block: 12px; cursor: pointer; color: #b9d9f5; }
+    .review-expander > summary { cursor: pointer; padding-block: 12px; color: #b9d9f5; }
+    .review-expander .detail-grid, .review-expander .action-buttons { margin-block: 8px; }
+
     @media (max-width: 768px) {
-      .admin-container {
-        padding: 0 10px;
+      .topbar .topbar-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 10px;
+        padding: 5px 12px;
       }
 
-      .stats-grid,
-      .detail-grid,
-      .admin-grid {
-        grid-template-columns: 1fr;
+      .topbar .brand { min-width: 0; }
+      .topbar .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+      .topbar .nav > .nav-link { display: none; }
+      .topbar, .admin-container { font-family: system-ui, sans-serif; }
+      .topbar .logout-btn { min-height: 44px; display: inline-flex; align-items: center; }
+      .admin-container { margin-top: 10px; gap: 10px; padding: 0 10px; }
+      .admin-hero { padding: 10px 12px; }
+      .admin-hero-head { align-items: center; }
+      .admin-hero h1 { margin: 0; font-size: 1.15rem; }
+      .admin-hero-head p, .admin-hero-head .hero-chip, .admin-hero-head a, .stats-grid { display: none; }
+      .admin-hero-head #refreshDashboardBtn { width: auto; min-height: 44px; padding: 6px 10px; }
+      .admin-mobile-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
       }
 
-      .review-header {
-        flex-direction: column;
+      .admin-mobile-nav a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        min-height: 44px;
+        padding: 5px 10px;
+        border: 1px solid #30465c;
+        border-radius: 8px;
+        color: #e9f2fb;
+        text-decoration: none;
+        background: #101d2c;
       }
 
-      .output-grid,
-      .detail-grid {
-        grid-template-columns: 1fr;
+      .admin-mobile-nav [aria-current] {
+        background: #173b44;
+        border-color: #66dec9;
+        color: #e4fff9;
+        font-weight: 700;
       }
 
-      .action-buttons {
-        flex-direction: column;
-      }
-
-      .btn {
-        width: 100%;
-      }
+      .admin-mobile-nav a:focus-visible { outline: 2px solid #f4c77b; outline-offset: 2px; }
+      .admin-mobile-nav [data-review-count] { font-variant-numeric: tabular-nums; }
+      .admin-grid, .output-grid, .detail-grid { grid-template-columns: minmax(0, 1fr); }
+      .section-head, .section-body { padding: 10px 12px; }
+      .section-head p { display: none; }
+      .review-header { flex-wrap: wrap; }
+      .review-header > div { min-width: 0; overflow-wrap: anywhere; }
+      .review-expander > summary { min-height: 44px; }
+      .action-buttons { flex-direction: column; }
+      .btn { width: 100%; }
     }
+
+    [data-admin-panel][hidden], .admin-grid[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="../community.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-container">
-      <div class="brand">
+      <a class="brand" href="../index.html" aria-label="NPDS public site">
         <div class="logo">NP</div>
         <div class="brand-text">
           <div class="brand-title">NPDS Admin Review</div>
         </div>
-      </div>
+      </a>
       <nav class="nav">
         <a class="nav-link" href="../index.html">View Public Site</a>
         <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
@@ -862,7 +900,14 @@
       </div>
     </section>
 
-    <section class="admin-section" style="margin-bottom: 20px;">
+    <nav class="admin-mobile-nav" aria-label="Admin sections">
+      <a href="#pendingSubmissions" aria-current="location">Submissions <span data-review-count="pendingSubmissionsCount"></span></a>
+      <a href="#schoolAccess">School access <span data-review-count="pendingUsersCount"></span></a>
+      <a href="#communityInbox">Inbox</a>
+      <a href="#adminAudits">Audits</a>
+    </nav>
+
+    <section class="admin-section" data-admin-panel="communityInbox">
       <div class="section-body">
         <details id="communityInbox">
           <summary>Community inbox and athlete submissions</summary>
@@ -874,7 +919,7 @@
     </section>
 
     <div class="admin-grid">
-      <section class="admin-section">
+      <section id="pendingSubmissions" class="admin-section" data-admin-panel="pendingSubmissions">
         <div class="section-head">
           <div>
             <h2>Pending Submissions</h2>
@@ -882,16 +927,19 @@
           </div>
         </div>
         <div class="section-body">
-          <p id="previewReviewNote" class="community-preview" hidden>This preview reads the school queue. The sample inbox lets you test review decisions without changing live records.</p>
-          <div class="community-controls community-workspace">
-            <label>Find a submission<input id="submissionQuery" type="search" placeholder="School, sport, season, or athlete" /></label>
+          <p id="previewReviewNote" class="community-preview" hidden>School stats are read-only in this preview. You can test decisions in the sample inbox.</p>
+          <details id="submissionFilters">
+            <summary>Search and filters</summary>
+            <div class="community-controls community-workspace">
+              <label>Find a submission<input id="submissionQuery" type="search" placeholder="School, sport, season, or athlete" /></label>
             <label>Review filter<select id="submissionFilter">
               <option value="">All pending</option>
               <option value="ready">Ready for review</option>
               <option value="blocked">Needs correction</option>
               <option value="source">Archive sources</option>
             </select></label>
-          </div>
+            </div>
+          </details>
           <div id="submissionsContainer" class="review-stack">
             <div class="empty-state">Loading submissions...</div>
           </div>
@@ -901,7 +949,7 @@
           </details>
         </div>
       </section>
-      <section class="admin-section">
+      <section id="schoolAccess" class="admin-section" data-admin-panel="schoolAccess">
         <div class="section-head">
           <div>
             <h2>Pending School Access</h2>
@@ -917,7 +965,8 @@
 
     </div>
 
-    <section class="admin-section" style="margin-top: 20px;">
+    <div id="adminAudits" data-admin-panel="adminAudits">
+    <section class="admin-section">
       <div class="section-head">
         <div>
           <h2>Basketball Audit</h2>
@@ -929,12 +978,12 @@
       </div>
       <div class="section-body">
         <div id="basketballAuditContainer" class="review-stack">
-          <div class="empty-state">Loading basketball audit...</div>
+          <div class="empty-state">Basketball audit has not loaded yet.</div>
         </div>
       </div>
     </section>
 
-    <section class="admin-section" style="margin-top: 20px;">
+    <section class="admin-section">
       <div class="section-head">
         <div>
           <h2>Baseball + Softball Audit</h2>
@@ -946,10 +995,11 @@
       </div>
       <div class="section-body">
         <div id="baseballSoftballAuditContainer" class="review-stack">
-          <div class="empty-state">Loading baseball and softball audit...</div>
+          <div class="empty-state">Baseball and softball audit has not loaded yet.</div>
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <div id="rejectModal" class="modal">

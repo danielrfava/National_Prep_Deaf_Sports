@@ -37,11 +37,15 @@ const archiveList = document.querySelector("#archivedSources");
 const submissionQuery = document.querySelector("#submissionQuery");
 const submissionFilter = document.querySelector("#submissionFilter");
 const communityInbox = document.querySelector("#communityInbox");
+const compactAdmin = window.matchMedia("(max-width: 768px)");
+const mobileNav = document.querySelector(".admin-mobile-nav");
 let reviewModels = [];
 let queueMatches = new Map();
 const submissionsSelect = "id, created_at, game_date, sport, gender, location, home_team_id, away_team_id, home_score, away_score, submission_method, status, original_data, submitted_by, submitter_school_id, game_data, user_profiles!submitted_by(full_name, school_name, email)";
 let rejectContext = null;
 let isDashboardLoading = false;
+let auditRequest;
+let auditsLoaded = false;
 
 const elements = {
   adminIdentityChip: document.getElementById("adminIdentityChip"),
@@ -102,15 +106,44 @@ async function init() {
     });
   }
   communityInbox.addEventListener("toggle", initializeCommunityInbox);
-  document.querySelector('a[href="#communityInbox"]').addEventListener("click", () => { communityInbox.open = true; });
-  if (location.hash === "#communityInbox") communityInbox.open = true;
+  document.querySelector('.admin-hero a[href="#communityInbox"]').addEventListener("click", () => { communityInbox.open = true; });
+  mobileNav.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.replaceState(history.state, "", link.hash);
+    showAdminPanel();
+  });
+  window.addEventListener("hashchange", showAdminPanel);
+  function matchAdminLayout() {
+    document.querySelector("#submissionFilters").open = !compactAdmin.matches;
+    showAdminPanel();
+  }
+  compactAdmin.addEventListener("change", matchAdminLayout);
+  matchAdminLayout();
   await loadDashboard();
+}
+
+function showAdminPanel() {
+  const panels = Array.from(document.querySelectorAll("[data-admin-panel]"));
+  const requested = location.hash.slice(1);
+  const active = panels.some(panel => panel.dataset.adminPanel === requested) ? requested : "pendingSubmissions";
+  for (const panel of panels) panel.hidden = compactAdmin.matches && panel.dataset.adminPanel !== active;
+  document.querySelector(".admin-grid").hidden = compactAdmin.matches && ["communityInbox", "adminAudits"].includes(active);
+  for (const link of mobileNav.querySelectorAll("a")) {
+    if (link.hash === `#${active}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+  if (active === "communityInbox") communityInbox.open = true;
+  if (!compactAdmin.matches || active === "adminAudits") void loadAudits();
 }
 
 function bindEvents() {
   elements.logoutBtn?.addEventListener("click", handleLogout);
   elements.refreshDashboardBtn?.addEventListener("click", () => {
     void loadDashboard();
+    auditsLoaded = false;
+    if (!document.querySelector("#adminAudits").hidden) void loadAudits();
   });
   elements.pendingUsersContainer?.addEventListener("click", handlePendingUsersClick);
   elements.submissionsContainer?.addEventListener("click", handleSubmissionActionsClick);
@@ -142,12 +175,10 @@ async function loadDashboard() {
   renderLoadingState();
 
   try {
-    const [statsResult, usersResult, submissionsResult, basketballAuditResult, baseballSoftballAuditResult] = await Promise.allSettled([
+    const [statsResult, usersResult, submissionsResult] = await Promise.allSettled([
       loadStats(),
       fetchPendingUsers(),
       fetchPendingSubmissions(),
-      loadBasketballAuditPanel(),
-      loadBaseballSoftballAuditPanel(),
     ]);
 
     if (usersResult.status === "fulfilled") {
@@ -192,36 +223,33 @@ async function loadDashboard() {
       });
     }
 
-    if (basketballAuditResult.status === "fulfilled") {
-      renderBasketballAudit(basketballAuditResult.value);
-    } else {
-      console.error("Basketball audit load failed:", basketballAuditResult.reason);
-      if (elements.basketballAuditStatus) {
-        elements.basketballAuditStatus.textContent = "Audit unavailable";
-      }
-      renderPanelError(
-        elements.basketballAuditContainer,
-        "basketball audit",
-        basketballAuditResult.reason
-      );
-    }
-
-    if (baseballSoftballAuditResult.status === "fulfilled") {
-      renderBaseballSoftballAudit(baseballSoftballAuditResult.value);
-    } else {
-      console.error("Baseball/softball audit load failed:", baseballSoftballAuditResult.reason);
-      if (elements.baseballSoftballAuditStatus) {
-        elements.baseballSoftballAuditStatus.textContent = "Audit unavailable";
-      }
-      renderPanelError(
-        elements.baseballSoftballAuditContainer,
-        "baseball and softball audit",
-        baseballSoftballAuditResult.reason
-      );
-    }
   } finally {
     isDashboardLoading = false;
     setDashboardRefreshState(false);
+  }
+}
+
+async function loadAudits() {
+  if (auditsLoaded || auditRequest) return;
+  const audits = [
+    [runBasketballAudit, renderBasketballAudit, "basketball", elements.basketballAuditContainer, elements.basketballAuditStatus],
+    [runBaseballSoftballAudit, renderBaseballSoftballAudit, "baseball and softball", elements.baseballSoftballAuditContainer, elements.baseballSoftballAuditStatus],
+  ];
+  auditRequest = Promise.all(audits.map(async ([load, render, label, container, status]) => {
+    status.textContent = "Audit loading";
+    container.textContent = `Loading ${label} audit…`;
+    try {
+      render(await load());
+    } catch (error) {
+      status.textContent = "Audit unavailable";
+      renderPanelError(container, `${label} audit`, error);
+    }
+  }));
+  try {
+    await auditRequest;
+    auditsLoaded = true;
+  } finally {
+    auditRequest = null;
   }
 }
 
@@ -242,7 +270,7 @@ function setDashboardRefreshState(isLoading) {
   }
 
   elements.refreshDashboardBtn.disabled = isLoading;
-  elements.refreshDashboardBtn.textContent = isLoading ? "Refreshing..." : "Refresh Queue";
+  elements.refreshDashboardBtn.textContent = isLoading ? "Refreshing…" : "Refresh";
 }
 
 function renderLoadingState() {
@@ -250,28 +278,6 @@ function renderLoadingState() {
     '<div class="empty-state">Loading school access requests...</div>';
   elements.submissionsContainer.innerHTML =
     '<div class="empty-state">Loading submissions...</div>';
-  if (elements.basketballAuditContainer) {
-    elements.basketballAuditContainer.innerHTML =
-      '<div class="empty-state">Loading basketball audit...</div>';
-  }
-  if (elements.basketballAuditStatus) {
-    elements.basketballAuditStatus.textContent = "Audit loading";
-  }
-  if (elements.baseballSoftballAuditContainer) {
-    elements.baseballSoftballAuditContainer.innerHTML =
-      '<div class="empty-state">Loading baseball and softball audit...</div>';
-  }
-  if (elements.baseballSoftballAuditStatus) {
-    elements.baseballSoftballAuditStatus.textContent = "Audit loading";
-  }
-}
-
-async function loadBasketballAuditPanel() {
-  return runBasketballAudit();
-}
-
-async function loadBaseballSoftballAuditPanel() {
-  return runBaseballSoftballAudit();
 }
 
 function renderBasketballAudit(audit) {
@@ -455,6 +461,9 @@ function renderStats(stats) {
   elements.pendingSubmissionsCount.textContent = String(stats.pendingSubmissionsCount);
   elements.approvedTodayCount.textContent = String(stats.approvedTodayCount);
   elements.totalSubmissionsCount.textContent = String(stats.totalSubmissionsCount);
+  for (const count of mobileNav.querySelectorAll("[data-review-count]")) {
+    count.textContent = String(stats[count.dataset.reviewCount]);
+  }
 }
 
 async function fetchPendingUsers() {
@@ -544,6 +553,8 @@ function renderPendingUserCard(user) {
       <span class="meta-pill">${escapeHtml(model.routeLabel)}</span>
     </div>
 
+    <details class="review-expander"${compactAdmin.matches ? "" : " open"}>
+    <summary>Review details and actions</summary>
     <div class="issue-stack">
       ${renderIssueBox("Approval blocked", model.blockingReasons, "danger")}
       ${renderIssueBox("Review notes", model.reviewNotes, "warn")}
@@ -592,6 +603,7 @@ function renderPendingUserCard(user) {
     </div>`
         : ""
     }
+    </details>
   </article>`;
 }
 
@@ -821,6 +833,8 @@ function renderSubmissionCard(submission, model = buildSubmissionReviewModel(sub
       }</span>
     </div>
 
+    <details class="review-expander"${compactAdmin.matches ? "" : " open"}>
+    <summary>${evidence ? "Review original and actions" : "Review details and actions"}</summary>
     ${evidence ? "" : `<div class="pill-row">
       <span class="meta-pill">${escapeHtml(model.typeLabel)}</span>
       <span class="meta-pill">Method: ${escapeHtml(model.methodLabel)}</span>
@@ -861,6 +875,7 @@ function renderSubmissionCard(submission, model = buildSubmissionReviewModel(sub
       </button>`}
       ${archived || hostedPreview ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return for correction</button>'}
     </div>
+    </details>
   </article>`;
 }
 
