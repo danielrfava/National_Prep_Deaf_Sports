@@ -1,13 +1,13 @@
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
-  buildAccountStatusHref,
   cleanAthleteDisplayName,
   extractAthleteClassTag,
   extractAthleteNameCandidates,
   normalizeAthleteIdentity,
 } from "../services/publicEntityService.js";
 import {
+  buildAccountStatusHref,
   buildActivationHref,
   fetchCurrentSessionProfile,
   isAdminProfile,
