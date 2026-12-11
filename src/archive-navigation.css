@@ -1,0 +1,58 @@
+.archive-topbar .archive-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(.6rem, 1.5vw, 1.25rem);
+}
+
+.archive-nav-bar .brand { min-width: 0; }
+.archive-nav-bar .archive-login { margin-inline-start: auto; white-space: nowrap; }
+
+.archive-menu-toggle,
+.archive-menu-header button {
+  display: grid;
+  place-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #3f576a;
+  border-radius: .55rem;
+  background: #172736;
+  color: #f2f7fb;
+  cursor: pointer;
+}
+
+.archive-menu-toggle { gap: 4px; }
+.archive-menu-toggle span { width: 19px; height: 2px; border-radius: 1px; background: currentColor; }
+
+.archive-menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 1.05rem;
+  width: min(24rem, 90vw);
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  border: 0;
+  border-right: 1px solid #3f576a;
+  background: #101c29;
+  color: #f2f7fb;
+  overflow: auto;
+}
+.archive-menu::backdrop { background: rgb(3 9 16 / 72%); }
+.archive-menu-header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding-bottom: .9rem; }
+.archive-menu-header h2 { margin: 0; font: 700 1.25rem/1.2 system-ui, sans-serif; }
+.archive-menu-header button { font-size: 1.6rem; }
+.archive-menu nav { display: grid; gap: .3rem; }
+.archive-menu ul { display: grid; gap: .2rem; list-style: none; margin: .25rem 0; padding: 0 0 0 .95rem; }
+.archive-menu nav a, .archive-menu summary { min-height: 44px; padding: .7rem .6rem; border-radius: .35rem; color: inherit; cursor: pointer; }
+.archive-menu nav a { display: block; text-decoration: none; }
+.archive-menu nav > a, .archive-sports > summary { font-weight: 700; }
+.archive-menu nav a:hover, .archive-menu summary:hover, .archive-menu [aria-current="page"] { background: #20384b; }
+.archive-menu :focus-visible, .archive-menu-toggle:focus-visible { outline: 2px solid #56dec1; outline-offset: 2px; }
+
+@media (max-width: 390px) {
+  .archive-nav-bar .brand-tag { display: none; }
+  .archive-nav-bar .brand-title { white-space: normal; }
+}

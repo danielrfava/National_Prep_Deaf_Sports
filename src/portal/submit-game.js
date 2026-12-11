@@ -1,3 +1,4 @@
+import { inspectEvidenceFile, uploadEvidence } from "./archiveEvidence.js";
 import { supabase } from "../supabaseClient.js";
 import { inspectSpreadsheet, finalizeSpreadsheetParse } from "../parsers/spreadsheetParser.js";
 import { formatForSupabase, submitToSupabase } from "../parsers/dataFormatter.js";
@@ -77,12 +78,9 @@ const mode1QuickIntake = document.getElementById("mode1QuickIntake");
 const mode2QuickHint = document.getElementById("mode2QuickHint");
 const modeCardModern = document.getElementById("modeCardModern");
 const modeCardPdf = document.getElementById("modeCardPdf");
-const modeCardSchedule = document.getElementById("modeCardSchedule");
-const modeCardArchive = document.getElementById("modeCardArchive");
+const modeCardBoxScore = document.getElementById("modeCardBoxScore");
 const modeModernPanel = document.getElementById("modeModernPanel");
 const modePdfPanel = document.getElementById("modePdfPanel");
-const modeSchedulePanel = document.getElementById("modeSchedulePanel");
-const modeArchivePanel = document.getElementById("modeArchivePanel");
 const templateToolkitTitle = document.getElementById("templateToolkitTitle");
 const templateToolkitDescription = document.getElementById("templateToolkitDescription");
 const templateToolkitContext = document.getElementById("templateToolkitContext");
@@ -123,19 +121,18 @@ const pdfInspectBtn = document.getElementById("pdfInspectBtn");
 const pdfStatus = document.getElementById("pdfStatus");
 const pdfPreviewCard = document.getElementById("pdfPreviewCard");
 const pdfSummary = document.getElementById("pdfSummary");
-const pdfWarnings = document.getElementById("pdfWarnings");
+const pdfSourceNote = document.getElementById("pdfSourceNote");
 const submitPdfBtn = document.getElementById("submitPdfBtn");
 
 window.addEventListener("DOMContentLoaded", async () => {
   await requireAuth();
+  if (!currentUser) return;
   setupFootballFormatFields();
   setupFileUI();
   setupMode2FileUI();
   setupPdfFileUI();
   setupActions();
   switchSubmissionMode("modern");
-  switchSubmitMode("mode1");
-  renderTemplateToolkit();
 });
 
 async function requireAuth() {
@@ -271,7 +268,9 @@ function setupPdfFileUI() {
   }
 
   pdfInput.addEventListener("change", onPdfFilePicked);
-  pdfDropzone.addEventListener("click", () => pdfInput.click());
+  [pdfSportSelection, pdfFootballFormatSelection, pdfSeasonHint, pdfSourceNote].forEach(field => {
+    field.addEventListener("input", invalidateEvidencePreview);
+  });
 
   pdfDropzone.addEventListener("dragover", (event) => {
     event.preventDefault();
@@ -289,13 +288,9 @@ function setupPdfFileUI() {
     const file = event.dataTransfer.files?.[0];
     if (!file) return;
 
-    if (!isPdfFile(file)) {
-      alert("Please upload a PDF evidence file.");
-      return;
-    }
-
-    pdfSelectedFile = file;
-    renderPdfSelectedFile();
+    if (submitPdfBtn.disabled) return;
+    pdfInput.value = "";
+    setEvidenceFile(file);
   });
 }
 
@@ -310,11 +305,11 @@ function setupActions() {
   submitBtn.addEventListener("click", submitSpreadsheet);
 
   if (mode1Btn) {
-    mode1Btn.addEventListener("click", () => switchSubmitMode("mode1"));
+    mode1Btn.addEventListener("click", () => switchSubmissionMode("modern"));
   }
 
   if (mode2Btn) {
-    mode2Btn.addEventListener("click", () => switchSubmitMode("mode2"));
+    mode2Btn.addEventListener("click", () => switchSubmissionMode("box"));
   }
 
   if (downloadTemplateBtn) {
@@ -370,13 +365,7 @@ function setupActions() {
     modeCardPdf.addEventListener("click", () => switchSubmissionMode("pdf"));
   }
 
-  if (modeCardSchedule) {
-    modeCardSchedule.addEventListener("click", () => switchSubmissionMode("schedule"));
-  }
-
-  if (modeCardArchive) {
-    modeCardArchive.addEventListener("click", () => switchSubmissionMode("archive"));
-  }
+  modeCardBoxScore.addEventListener("click", () => switchSubmissionMode("box"));
 
   if (pdfInspectBtn) {
     pdfInspectBtn.addEventListener("click", handlePdfInspect);
@@ -403,7 +392,7 @@ function renderSelectedFile() {
 
   selectedFileBox.style.display = "block";
   selectedFileBox.innerHTML = `
-    <strong>${selectedFile.name}</strong>
+    <strong>${escapeHtml(selectedFile.name)}</strong>
     <span>${(selectedFile.size / 1024).toFixed(1)} KB - Ready for inspection</span>
   `;
 }
@@ -427,15 +416,25 @@ function renderMode2SelectedFile() {
 
   mode2SelectedFileBox.style.display = "block";
   mode2SelectedFileBox.innerHTML = `
-    <strong>${mode2SelectedFile.name}</strong>
+    <strong>${escapeHtml(mode2SelectedFile.name)}</strong>
     <span>${(mode2SelectedFile.size / 1024).toFixed(1)} KB - Ready to process</span>
   `;
 }
 
 function onPdfFilePicked(event) {
-  const file = event.target.files?.[0];
-  pdfSelectedFile = file || null;
+  setEvidenceFile(event.target.files?.[0] || null);
+}
+
+function setEvidenceFile(file) {
+  pdfSelectedFile = file;
+  invalidateEvidencePreview();
   renderPdfSelectedFile();
+}
+
+function invalidateEvidencePreview() {
+  pdfDraftPayload = null;
+  pdfPreviewCard.classList.add("hidden");
+  pdfStatus.textContent = pdfSelectedFile ? "Ready to review the attachment." : "Waiting for evidence file";
 }
 
 function renderPdfSelectedFile() {
@@ -451,7 +450,7 @@ function renderPdfSelectedFile() {
 
   pdfSelectedFileBox.style.display = "block";
   pdfSelectedFileBox.innerHTML = `
-    <strong>${pdfSelectedFile.name}</strong>
+    <strong>${escapeHtml(pdfSelectedFile.name)}</strong>
     <span>${(pdfSelectedFile.size / 1024).toFixed(1)} KB - Ready for evidence inspection</span>
   `;
 }
@@ -1128,29 +1127,27 @@ function switchSubmissionMode(mode) {
   const panelMap = {
     modern: modeModernPanel,
     pdf: modePdfPanel,
-    schedule: modeSchedulePanel,
-    archive: modeArchivePanel,
   };
 
   const cardMap = {
     modern: modeCardModern,
     pdf: modeCardPdf,
-    schedule: modeCardSchedule,
-    archive: modeCardArchive,
+    box: modeCardBoxScore,
   };
 
   Object.entries(panelMap).forEach(([key, panel]) => {
     if (!panel) return;
-    panel.classList.toggle("hidden", key !== mode);
+    panel.classList.toggle("hidden", key !== (mode === "box" ? "modern" : mode));
   });
 
   Object.entries(cardMap).forEach(([key, card]) => {
     if (!card) return;
     card.classList.toggle("is-active", key === mode);
+    card.setAttribute("aria-pressed", String(key === mode));
   });
 
-  if (mode === "modern") {
-    switchSubmitMode("mode1");
+  if (mode === "modern" || mode === "box") {
+    switchSubmitMode(mode === "box" ? "mode2" : "mode1");
   }
 
   renderTemplateToolkit();
@@ -1739,277 +1736,89 @@ async function submitMode2BoxScore() {
   }
 }
 
-function isPdfFile(file) {
-  const name = String(file?.name || "").toLowerCase();
-  const type = String(file?.type || "").toLowerCase();
-  return name.endsWith(".pdf") || type === "application/pdf";
-}
-
-function renderWarningList(target, warnings, fallbackText) {
-  if (!target) {
-    return;
-  }
-
-  target.innerHTML = "";
-  if (warnings.length) {
-    warnings.forEach((warning) => {
-      const li = document.createElement("li");
-      li.textContent = warning;
-      target.appendChild(li);
-    });
-    return;
-  }
-
-  const li = document.createElement("li");
-  li.textContent = fallbackText;
-  target.appendChild(li);
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-async function detectPdfType(file) {
-  try {
-    const buffer = await file.arrayBuffer();
-    const sample = new Uint8Array(buffer.slice(0, 220000));
-    const sampleText = new TextDecoder("latin1").decode(sample);
-
-    const hasTextOps = /BT|Tf|TJ|Tj/.test(sampleText);
-    const hasImageOps = /\/Image|\/Subtype\s*\/Image/.test(sampleText);
-
-    if (hasTextOps) {
-      return "Likely text-based PDF";
-    }
-
-    if (hasImageOps) {
-      return "Likely image-based scan";
-    }
-
-    return "Unknown PDF type";
-  } catch {
-    return "Unknown PDF type";
-  }
-}
-
 async function handlePdfInspect() {
-  if (!pdfSportSelection?.value) {
-    alert("Select a sport first.");
+  const file = pdfSelectedFile;
+  if (!pdfSportSelection.value || !file) {
+    pdfStatus.textContent = "Select a sport and choose an original file.";
     return;
   }
-
-  if (!pdfSelectedFile || !isPdfFile(pdfSelectedFile)) {
-    alert("Upload a PDF evidence file first.");
-    return;
-  }
-
+  const season = pdfSeasonHint.value.trim();
+  const notes = pdfSourceNote.value.trim();
+  const footballFormat = normalizeFootballFormat(pdfFootballFormatSelection.value) || "";
+  const sport = resolveMode2Sport(pdfSportSelection.value, footballFormat);
+  const fields = [pdfSportSelection.value, pdfFootballFormatSelection.value, season, notes];
+  invalidateEvidencePreview();
   pdfInspectBtn.disabled = true;
-  pdfInspectBtn.textContent = "Inspecting...";
-  pdfStatus.textContent = "Inspecting evidence...";
 
   try {
-    const footballFormat = getValidatedFootballFormat(
-      pdfSportSelection.value,
-      pdfFootballFormatSelection
-    );
-    if (footballFormat === false) {
-      return;
-    }
+    const format = await inspectEvidenceFile(file);
+    const currentFields = [pdfSportSelection.value, pdfFootballFormatSelection.value, pdfSeasonHint.value.trim(), pdfSourceNote.value.trim()];
+    if (file !== pdfSelectedFile || fields.some((value, index) => value !== currentFields[index])) return;
 
-    const sportMeta = resolveMode2Sport(pdfSportSelection.value, footballFormat);
-    const seasonValue = pdfSeasonHint?.value.trim() || "";
-    const pdfType = await detectPdfType(pdfSelectedFile);
-
-    let confidence = 46;
-    if (pdfType.includes("text-based")) confidence = 72;
-    if (pdfType.includes("image-based")) confidence = 54;
-    if (seasonValue) confidence += 4;
-    confidence = clamp(confidence, 30, 88);
-
-    const duplicateRisk = seasonValue ? "medium" : "low";
-    const routeLabel = "Needs evidence review";
-
-    const warnings = [
-      "Evidence submissions are preview-first and always require admin review.",
-      "Evidence uploads never auto-publish to live leaderboards.",
+    pdfDraftPayload = { file, sport, season, notes, format, submissionId: crypto.randomUUID() };
+    const summary = [
+      ["File", file.name],
+      ["Sport", formatSportSummaryLabel(sport.sport, sport.gender, sport.footballFormat)],
+      ["Season", season || "Year unknown"],
+      ["Source or notes", notes || "None provided"],
     ];
-
-    if (!seasonValue) {
-      warnings.push("Add a season note to improve duplicate detection.");
-    }
-
-    if (pdfType === "Unknown PDF type") {
-      warnings.push("Evidence content type could not be detected and may need manual extraction.");
-    }
-
-    pdfDraftPayload = {
-      parsedData: {
-        submission_scope: "pdf_review",
-        confidence,
-        game: {
-          date: null,
-          sport: sportMeta.sport,
-          gender: sportMeta.gender,
-          football_format: sportMeta.footballFormat,
-          location: null,
-          homeTeam: null,
-          awayTeam: null,
-          homeScore: null,
-          awayScore: null,
-        },
-        football_format: sportMeta.footballFormat,
-        players: [],
-        warnings,
-        parse_review: {
-          source_type: "pdf_report",
-          upload_lane: "pdf_review",
-          route_label: routeLabel,
-          duplicate_risk: duplicateRisk,
-          football_format: sportMeta.footballFormat,
-          pdf_type: pdfType,
-          file_name: pdfSelectedFile.name,
-          file_size_bytes: pdfSelectedFile.size,
-          detected_seasons: seasonValue ? [seasonValue] : [],
-          missing_required_fields: seasonValue ? [] : ["season"],
-        },
-      },
-      metadata: {
-        submissionMethod: "manual_form",
-        originalData: pdfSelectedFile.name,
-        source: "school_dashboard_pdf",
-        selectedSportValue: pdfSportSelection.value,
-        seasonHint: seasonValue || null,
-        footballFormat: sportMeta.footballFormat,
-      },
-    };
-
-    pdfSummary.innerHTML = `
-      <div class="summary-row">
-        <strong>Route label</strong>
-        <span>${routeLabel}</span>
-      </div>
-      <div class="summary-row">
-        <strong>Duplicate risk</strong>
-        <span>${duplicateRisk}</span>
-      </div>
-      <div class="summary-row">
-        <strong>PDF type</strong>
-        <span>${pdfType}</span>
-      </div>
-      <div class="summary-row">
-        <strong>Sport</strong>
-        <span>${formatSportSummaryLabel(
-          sportMeta.sport,
-          sportMeta.gender,
-          sportMeta.footballFormat
-        )}</span>
-      </div>
-      ${buildFootballFormatSummaryRow(sportMeta.footballFormat)}
-      <div class="summary-row">
-        <strong>Season hint</strong>
-        <span>${seasonValue || "Not provided"}</span>
-      </div>
-      <div class="summary-row">
-        <strong>Confidence</strong>
-        <span>${confidence}%</span>
-      </div>
-      <div class="summary-row">
-        <strong>File</strong>
-        <span>${escapeHtml(pdfSelectedFile.name)}</span>
-      </div>
-    `;
-
-    renderWarningList(pdfWarnings, warnings, "No warnings.");
+    pdfSummary.innerHTML = summary.map(([label, value]) =>
+      `<div class="summary-row"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(value)}</span></div>`
+    ).join("");
     pdfPreviewCard.classList.remove("hidden");
-    pdfStatus.textContent = "Evidence inspected. Review route labels before submit.";
+    pdfStatus.textContent = "Attachment ready for review.";
   } catch (error) {
-    console.error(error);
-    alert(error.message || "Could not inspect evidence.");
-    pdfStatus.textContent = "Evidence inspection failed.";
+    pdfStatus.textContent = error.message;
   } finally {
     pdfInspectBtn.disabled = false;
-    pdfInspectBtn.textContent = "Inspect Evidence";
   }
 }
 
 async function submitPdfUpload() {
-  if (!pdfDraftPayload) {
-    alert("Inspect an evidence file first.");
-    return;
-  }
-
-  await submitDraftPayload({
-    draft: pdfDraftPayload,
-    button: submitPdfBtn,
-    pendingLabel: "Submitting...",
-    idleLabel: "Submit Evidence for Review",
-    statusTarget: pdfStatus,
-    pendingStatus: "Submitting evidence intake...",
-    successStatus: "Evidence submitted successfully and queued for admin review.",
-    onSuccess: () => {
-      pdfDraftPayload = null;
-      pdfPreviewCard.classList.add("hidden");
-      if (pdfInput) pdfInput.value = "";
-      pdfSelectedFile = null;
-      renderPdfSelectedFile();
-      if (pdfSeasonHint) pdfSeasonHint.value = "";
-      if (pdfSportSelection) pdfSportSelection.value = "";
-      if (pdfFootballFormatSelection) pdfFootballFormatSelection.value = "";
-      syncFootballFormatField(pdfSportSelection, pdfFootballFormatField);
-    },
-  });
-}
-
-async function submitDraftPayload({
-  draft,
-  button,
-  pendingLabel,
-  idleLabel,
-  statusTarget,
-  pendingStatus,
-  successStatus,
-  onSuccess,
-}) {
-  if (!button || !statusTarget) {
-    alert("Submission UI is not ready. Refresh and try again.");
-    return;
-  }
-
-  if (!ensureSchoolConfigured()) {
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = pendingLabel;
-  statusTarget.textContent = pendingStatus;
+  const draft = pdfDraftPayload;
+  if (!draft || submitPdfBtn.disabled || !ensureSchoolConfigured()) return;
+  const controls = [submitPdfBtn, pdfInspectBtn, pdfInput, pdfSportSelection, pdfFootballFormatSelection, pdfSeasonHint, pdfSourceNote];
+  controls.forEach(control => { control.disabled = true; });
+  submitPdfBtn.textContent = "Submitting…";
+  pdfStatus.textContent = "Uploading the original file…";
 
   try {
-    const metadata = {
-      ...draft.metadata,
+    const { file, format, sport, season, notes, submissionId } = draft;
+    const evidencePath = draft.path || await uploadEvidence({ file, format, owner: currentUser.id, submissionId });
+    draft.path = evidencePath;
+    const formatted = await formatForSupabase({
+      submission_scope: "pdf_review",
+      game: { sport: sport.sport, gender: sport.gender, football_format: sport.footballFormat },
+      parse_review: {
+        upload_lane: "pdf_review",
+        route_label: "Needs source review and transcription",
+        pdf_type: format.label,
+        file_name: file.name,
+        evidence_path: evidencePath,
+        evidence_note: notes,
+        detected_seasons: season ? [season] : [],
+      },
+    }, {
+      submissionMethod: "manual_form",
+      source: "archive_evidence",
       userId: currentUser.id,
       schoolId: currentUser.school_id,
-      defaultSchoolId: currentUser.school_id,
-      defaultSchoolName: currentUser.school_name,
-    };
-
-    const formatted = await formatForSupabase(draft.parsedData, metadata);
-    const result = await submitToSupabase(formatted);
-
+    });
+    const result = await submitToSupabase({ ...formatted, id: submissionId });
     if (!result.success) {
-      throw new Error(result.error || "Submission failed.");
+      const { data } = await supabase.from("game_submissions").select("id").eq("id", submissionId).maybeSingle();
+      if (!data) throw new Error("The attachment uploaded, but the review entry could not be confirmed. Retry to finish sending it.");
     }
-
-    statusTarget.textContent = successStatus;
-    if (onSuccess) {
-      onSuccess();
-    }
+    pdfInput.value = "";
+    pdfSeasonHint.value = "";
+    pdfSourceNote.value = "";
+    setEvidenceFile(null);
+    pdfStatus.textContent = "Original file sent to admin review.";
   } catch (error) {
-    console.error(error);
-    alert(`Submission failed: ${error.message || "Could not submit."}`);
-    statusTarget.textContent = "Submission failed.";
+    pdfStatus.textContent = error.message || "Submission failed. Try again.";
   } finally {
-    button.disabled = false;
-    button.textContent = idleLabel;
+    controls.forEach(control => { control.disabled = false; });
+    submitPdfBtn.textContent = "Submit Evidence for Review";
   }
 }
 
@@ -2021,6 +1830,11 @@ function resolveMode2Sport(value, footballFormatValue = "") {
       return { sport: "basketball", gender: "girls", footballFormat: null };
     case "girls_volleyball":
       return { sport: "volleyball", gender: "girls", footballFormat: null };
+    case "boys_volleyball":
+      return { sport: "volleyball", gender: "boys", footballFormat: null };
+    case "track-field":
+    case "wrestling":
+      return { sport: value, gender: null, footballFormat: null };
     case "boys_soccer":
       return { sport: "soccer", gender: "boys", footballFormat: null };
     case "girls_soccer":

@@ -59,12 +59,17 @@ export function parseBoxScoreText(text, selectedSportValue = "", options = {}) {
     result.confidence += 5;
   }
 
-  const players = extractBasketballPlayers(cleanedText);
+  // Other sports use different stat columns. Preserve their score and
+  // source text for review without interpreting unlabeled values as basketball.
+  const players = result.game.sport === "basketball" ? extractBasketballPlayers(cleanedText) : [];
+  if (teamsAndScore && !players.length) result.submission_scope = "schedule_results";
   if (players.length > 0) {
     result.players = players;
     result.confidence += 35;
   } else {
-    result.warnings.push("Could not confidently detect player stat lines.");
+    result.warnings.push(result.game.sport === "basketball"
+      ? "Could not confidently detect player stat lines."
+      : "The text preview includes team results. Submit player totals in a spreadsheet or attach the original for transcription.");
   }
 
   result.confidence = Math.max(10, Math.min(95, result.confidence));
@@ -144,7 +149,7 @@ function extractTeamsAndScore(text) {
 
   const patterns = [
     /^(.*?)\s+(\d+)\s*[-–]\s*(\d+)\s+(.*?)$/i,
-    /^(.*?)\s+(\d+)\s*,\s*(.*?)\s+(\d+)$/i,
+    /^(.*?)\s+(\d+)\s*(?:,|[-–—])\s*(.*?)\s+(\d+)$/i,
     /^(.*?)\s+(\d+)\s+(.*?)\s+(\d+)$/i,
   ];
 
