@@ -1,4 +1,5 @@
 import { supabase } from "../supabaseClient.js";
+import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
   buildAccountStatusHref,
   buildActivationHref,
@@ -293,7 +294,7 @@ async function fetchSportsWithData() {
     return set;
   }
 
-  const rows = await fetchRowsBy("school_id", currentUser.school_id).catch(() => []);
+  const rows = await fetchSchoolArchiveRows(supabase, currentUser.school_id, "sport").catch(() => []);
   (rows || []).forEach((row) => {
     const context = resolveSportContext(row?.sport);
     if (context.isBasketball && !context.isVarsity) {
@@ -306,35 +307,6 @@ async function fetchSportsWithData() {
     }
   });
   return set;
-}
-
-async function fetchRowsBy(column, value) {
-  const rows = [];
-  const pageSize = 1000;
-  let start = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("raw_stat_rows")
-      .select("sport")
-      .order("id", { ascending: true })
-      .eq(column, value)
-      .range(start, start + pageSize - 1);
-
-    if (error) {
-      throw error;
-    }
-
-    const chunk = data || [];
-    rows.push(...chunk);
-    if (chunk.length < pageSize) {
-      break;
-    }
-
-    start += pageSize;
-  }
-
-  return rows;
 }
 
 async function fetchSchoolStaff() {
