@@ -3,6 +3,12 @@
   publish = "src"
   command = "node scripts/build-env.js"
 
+# Browser-only settings for this branch's pull request deploys.
+[context.deploy-preview.environment]
+  NPDS_ISOLATED_PILOT = "true"
+  NPDS_PILOT_SUPABASE_URL = "https://wjxxheuhaqezdigllazk.supabase.co"
+  NPDS_PILOT_SUPABASE_ANON_KEY = "sb_publishable_FQvLuqxPqNbeNC3NpeAfng_kzP-hicS"
+
 [functions]
   directory = "netlify/functions"
 

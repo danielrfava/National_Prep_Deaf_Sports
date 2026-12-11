@@ -1,7 +1,20 @@
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "";
-const SUPABASE_SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE || "";
+const pilotRequested = process.env.NPDS_ISOLATED_PILOT === "true";
+const deploymentContext = process.env.CONTEXT;
+const testUrl = process.env.NPDS_PILOT_SUPABASE_URL || "";
+const testHost = /^https:\/\/([a-z0-9]+\.supabase\.co)\/?$/.exec(testUrl)?.[1];
+const ISOLATED_PILOT = Boolean(
+  pilotRequested && (!deploymentContext || deploymentContext === "deploy-preview") &&
+  testHost && testHost !== "qsxbtgkezugiaovkxrup.supabase.co"
+);
+const SUPABASE_URL = pilotRequested
+  ? (ISOLATED_PILOT ? `https://${testHost}` : "")
+  : process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
+const SUPABASE_ANON_KEY = pilotRequested
+  ? process.env.NPDS_PILOT_SUPABASE_ANON_KEY || ""
+  : process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "";
+const SUPABASE_SERVICE_ROLE_KEY = pilotRequested
+  ? process.env.NPDS_PILOT_SUPABASE_SERVICE_ROLE_KEY || ""
+  : process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE || "";
 
 function ensureEnv() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -217,7 +230,9 @@ function respond(statusCode, payload) {
 }
 
 module.exports = {
+  ISOLATED_PILOT,
   SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
   getSchoolAdminState,
   getSchoolAccessRequest,
   getUserFromAccessToken,

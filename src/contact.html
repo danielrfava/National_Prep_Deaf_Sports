@@ -1,59 +1,51 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>National Prep Deaf Sports - Contact</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body class="public-page" data-nav-active="about" data-footer-active="contact">
-    <header data-public-nav></header>
-
-    <main class="public-main">
-      <section class="public-hero">
-        <p class="public-kicker">Contact</p>
-        <h1>Contact NPDS</h1>
-        <p class="public-subline">Use this page for corrections, school account questions, historical submissions, partnership inquiries, or general platform contact.</p>
-      </section>
-
-      <section class="public-panel">
-        <div class="public-panel-head">
-          <h2>Contact Paths</h2>
-          <p>National Prep Deaf Sports is built around review, correction, and long-term record stewardship. The best messages include clear context and supporting detail.</p>
-        </div>
-        <div class="about-tabs-shell">
-          <div class="legal-stack">
-            <article class="legal-card">
-              <h2>Corrections and Record Questions</h2>
-              <p>If you believe a record is incomplete or inaccurate, send the school, sport, season, athlete, and as much supporting detail as possible.</p>
-            </article>
-
-            <article class="legal-card">
-              <h2>School Access and Submission Support</h2>
-              <p>Schools, athletic directors, coaches, or approved helpers can use this path for onboarding, account questions, and submission workflow help.</p>
-            </article>
-
-            <article class="legal-card">
-              <h2>Historical Material and Archive Support</h2>
-              <p>If you have yearbooks, record books, old schedules, scanned statistics, or other archival evidence, NPDS welcomes source-backed preservation help.</p>
-            </article>
-
-            <article class="legal-card">
-              <h2>General Contact</h2>
-              <p>For platform questions, meetings, or organization inquiries, use the official NPDS contact path.</p>
-              <div class="contact-note">
-                <strong>Contact placeholder</strong>
-                <span>Add your actual email or contact form here when ready.</span>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer data-public-footer></footer>
-
-    <script src="./env.js"></script>
-    <script type="module" src="./trustPages.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contact NPDS | National Prep Deaf Sports</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./community.css" />
+</head>
+<body class="public-page" data-nav-active="about" data-footer-active="contact">
+  <header data-public-nav></header>
+  <main class="community-page">
+    <h1>Contact NPDS</h1>
+    <p>Report a correction, ask about school access, or tell us about a historical record.</p>
+    <p id="responseTime">Please allow up to 10 business days for an initial response.</p>
+    <p><a id="athleteSubmissionLink" href="./submit-athlete.html">Submit an athlete’s stats</a></p>
+    <p id="communityMode" class="community-preview" hidden></p>
+    <form class="community-form" data-community-form="contact">
+      <label>Topic
+        <select name="topic" required>
+          <option value="">Choose a topic</option>
+          <option value="correction">Correct a record</option>
+          <option value="school-access">School access or upload help</option>
+          <option value="school-branding">School name, logo, or mascot</option>
+          <option value="archive">Historical records or sources</option>
+          <option value="general">General question</option>
+        </select>
+      </label>
+      <div class="community-form-grid">
+        <label>Your name<input name="name" autocomplete="name" maxlength="100" required /></label>
+        <label>Email for a reply<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+      </div>
+      <label>Link to a record or source, if available
+        <input name="sourceUrl" type="url" maxlength="1000" placeholder="https://" />
+      </label>
+      <label>Message<textarea name="message" rows="6" maxlength="2500" required></textarea></label>
+      <label>Original file, if available
+        <input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xlsx" aria-describedby="attachmentHelp" />
+      </label>
+      <p id="attachmentHelp">One private file for NPDS review. PDF, JPG, PNG, WebP, CSV, or XLSX, up to 3 MB.</p>
+      <label class="community-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <button type="submit">Send to NPDS</button>
+      <p class="community-status" id="communityStatus" role="status"></p>
+    </form>
+    <p><a href="./admin/community-preview.html" data-sample-inbox hidden>Open the sample admin inbox</a></p>
+  </main>
+  <footer data-public-footer></footer>
+  <script type="module" src="./trustPages.js"></script>
+  <script type="module" src="./communityForm.js"></script>
+</body>
 </html>

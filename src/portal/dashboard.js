@@ -37,7 +37,7 @@ const SCOPE_LABELS = {
   game_boxscore: "Game Box Score",
   game_submission: "Game Submission",
   historic_recovery: "Historic Recovery",
-  pdf_review: "PDF Review",
+  pdf_review: "Archive evidence",
   season_sheet: "Season Spreadsheet",
 };
 
@@ -646,7 +646,7 @@ async function getSessionAccessToken() {
 
 function renderSubmission(submission) {
   const status = statusKey(submission.status);
-  const statusLabel = status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Pending";
+  const statusLabel = titleCase(status);
   const scope = scopeKey(submission);
   const scopeLabel = SCOPE_LABELS[scope] || titleCase(scope.replace(/_/g, " "));
   const sport = sportLabel(submission.sport, submission.gender);
@@ -902,7 +902,7 @@ function sportLabel(sport, gender) {
 
 function statusKey(status) {
   const normalized = normalizeStatus(status);
-  if (normalized === "approved" || normalized === "rejected") {
+  if (["approved", "rejected", "archived"].includes(normalized)) {
     return normalized;
   }
   return "pending";

@@ -1,19 +1,15 @@
 -- ============================================
 -- NPDS APPROVAL PIPELINE UPGRADE
 -- ============================================
--- Run this in Supabase SQL Editor.
---
--- Purpose:
--- 1. Keep the existing approval RPC name: approve_game_submission(...)
--- 2. Write approved player rows into raw_stat_rows for public research pages
--- 3. Only create a games row when a real scored matchup exists
--- 4. Avoid NOT NULL failures for season-sheet style submissions
+-- Install archive-evidence-setup.sql first. The admin RPC stays the
+-- entry point, while this writer handles the database changes it authorizes.
+begin;
 
-create or replace function public.approve_game_submission(submission_id uuid)
+create or replace function public.write_approved_submission(submission_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   submission_record public.game_submissions%rowtype;
@@ -23,6 +19,9 @@ declare
   player_record jsonb;
   raw_row jsonb;
   season_value text;
+  public_sport text;
+  player_name_value text;
+  source_value text;
   school_name_value text;
   school_id_value text;
   home_team_name text;
@@ -42,6 +41,13 @@ declare
   insert_values text[];
   insert_sql text;
 begin
+  if not exists (
+    select 1 from public.user_profiles viewer
+    where viewer.id = (select auth.uid()) and viewer.role = 'admin'
+  ) then
+    raise exception 'Admin review access is required' using errcode = '42501';
+  end if;
+
   select *
   into submission_record
   from public.game_submissions
@@ -54,6 +60,10 @@ begin
 
   if submission_record.status = 'approved' then
     return;
+  end if;
+
+  if submission_record.status is distinct from 'pending' or submission_record.game_data ->> 'submission_scope' = 'pdf_review' then
+    raise exception 'Only pending stats can be published';
   end if;
 
   submission_json := to_jsonb(submission_record);
@@ -140,10 +150,14 @@ begin
     nullif(submission_json ->> 'sport_variant', ''),
     nullif(submission_record.game_data ->> 'football_format', ''),
     nullif(game_payload ->> 'football_format', ''),
+    nullif(game_payload ->> 'sport_variant', ''),
     nullif(parse_review ->> 'football_format', '')
   );
 
   if has_real_matchup and has_game_score then
+    if submission_record.game_date is null then
+      raise exception 'A game date is required to publish a matchup';
+    end if;
     if has_games_sport_variant then
       insert into public.games (
         submission_id,
@@ -161,7 +175,7 @@ begin
       )
       values (
         submission_record.id,
-        coalesce(submission_record.game_date, current_date),
+        submission_record.game_date,
         submission_record.sport,
         submission_record.gender,
         sport_variant_value,
@@ -190,7 +204,7 @@ begin
       )
       values (
         submission_record.id,
-        coalesce(submission_record.game_date, current_date),
+        submission_record.game_date,
         submission_record.sport,
         submission_record.gender,
         submission_record.home_team_id,
@@ -205,6 +219,29 @@ begin
     end if;
   end if;
 
+  public_sport := concat_ws(' ',
+    case
+      when submission_record.sport ~* '^(boys|girls)[[:space:]]' then null
+      when lower(submission_record.gender) = 'boys' then 'Boys'
+      when lower(submission_record.gender) = 'girls' then 'Girls'
+    end,
+    initcap(submission_record.sport)
+  );
+  if new_game_id is null then
+    if submission_record.game_data ->> 'submission_scope' in ('game_boxscore', 'boxscore_text', 'schedule_results') then
+      raise exception 'A complete matchup is required to publish game results';
+    end if;
+    if jsonb_array_length(coalesce(submission_record.game_data -> 'players', '[]'::jsonb)) = 0 then
+      raise exception 'At least one athlete row is required to publish season stats';
+    end if;
+    -- Serialize approvals for this category so concurrent reviews cannot
+    -- approve two copies of the same athlete season.
+    perform pg_advisory_xact_lock(hashtextextended('npds season ' || public_sport, 0));
+  end if;
+
+  source_value := case when submission_record.original_data ~* '^https://[^/[:space:]@]+(/[^[:space:]]*)?$'
+    then submission_record.original_data end;
+
   for player_record in
     select value
     from jsonb_array_elements(coalesce(submission_record.game_data -> 'players', '[]'::jsonb))
@@ -212,9 +249,10 @@ begin
     season_value := coalesce(
       nullif(player_record -> 'meta' ->> 'season', ''),
       nullif(parse_review -> 'detected_seasons' ->> 0, ''),
-      nullif(submission_record.game_date::text, ''),
-      'Unknown'
+      nullif(submission_record.game_date::text, '')
     );
+    player_name_value := nullif(trim(player_record ->> 'name'), '');
+    if player_name_value is null then raise exception 'An athlete name is required'; end if;
 
     school_name_value := coalesce(
       nullif(player_record ->> 'school_name', ''),
@@ -230,56 +268,76 @@ begin
       nullif(submission_record.submitter_school_id, '')
     );
 
-    raw_row := coalesce(player_record -> 'stats', '{}'::jsonb)
-      || jsonb_build_object('Athlete Name', coalesce(nullif(player_record ->> 'name', ''), 'Unknown'));
+    if new_game_id is null then
+      season_value := regexp_replace(trim(season_value), '[^0-9]+', '-', 'g');
+      season_value := regexp_replace(season_value, '^(?:[0-9]{2})?([0-9]{2})-(?:[0-9]{2})?([0-9]{2})$', '\1-\2');
+      if season_value is null or season_value !~ '^[0-9]{2}-[0-9]{2}$' then
+        raise exception 'Use a consecutive school year for %', player_name_value;
+      end if;
+      if (right(season_value, 2)::integer + 100 - left(season_value, 2)::integer) % 100 <> 1 then
+        raise exception 'Use a consecutive school year for %', player_name_value;
+      end if;
 
-    if season_value is not null and season_value <> '' then
-      raw_row := raw_row || jsonb_build_object('Season', season_value);
+      if exists (
+        select 1 from public.raw_stat_rows existing
+        where lower(existing.sport) = lower(public_sport)
+          and regexp_replace(trim(existing.season), '^(?:[0-9]{2})?([0-9]{2})[^0-9]+(?:[0-9]{2})?([0-9]{2})$', '\1-\2') = season_value
+          and (lower(trim(existing.school)) = lower(trim(school_name_value))
+            or to_jsonb(existing) ->> 'school_id' = school_id_value)
+          and lower(trim(coalesce(existing.stat_row ->> 'Athlete Name', existing.stat_row ->> 'Player Name',
+            existing.stat_row ->> 'Athlete', existing.stat_row ->> 'Name'))) = lower(player_name_value)
+          and (sport_variant_value is null or coalesce(to_jsonb(existing) ->> 'sport_variant',
+              existing.stat_row ->> 'Football Format') is null
+            or coalesce(to_jsonb(existing) ->> 'sport_variant', existing.stat_row ->> 'Football Format') = sport_variant_value)
+      ) then
+        raise exception '% already has a published % row for this school and season. Review the existing record before correcting it.', player_name_value, public_sport;
+      end if;
+
+      raw_row := coalesce(player_record -> 'stats', '{}'::jsonb) || jsonb_build_object(
+        'Athlete Name', player_name_value, 'Season', season_value, 'School', school_name_value
+      );
+
+      if sport_variant_value is not null and sport_variant_value <> '' then
+        raw_row := raw_row || jsonb_build_object('Football Format', sport_variant_value);
+      end if;
+
+      insert_columns := array['school', 'sport', 'season', 'stat_row'];
+      insert_values := array[
+        format('%L', school_name_value),
+        format('%L', public_sport),
+        format('%L', season_value),
+        format('%L::jsonb', raw_row::text)
+      ];
+
+      if has_raw_school_id then
+        insert_columns := array_append(insert_columns, 'school_id');
+        insert_values := array_append(insert_values, format('%L', school_id_value));
+      end if;
+
+      if has_raw_source_url then
+        insert_columns := array_append(insert_columns, 'source_url');
+        insert_values := array_append(insert_values, format('%L', source_value));
+      end if;
+
+      if has_raw_history_url then
+        insert_columns := array_append(insert_columns, 'history_url');
+        insert_values := array_append(insert_values, 'null');
+      end if;
+
+      if has_raw_sport_variant then
+        insert_columns := array_append(insert_columns, 'sport_variant');
+        insert_values := array_append(insert_values, format('%L', sport_variant_value));
+      end if;
+
+      insert_sql := format(
+        'insert into public.raw_stat_rows (%s) values (%s)',
+        array_to_string(insert_columns, ', '),
+        array_to_string(insert_values, ', ')
+      );
+
+      execute insert_sql;
+
     end if;
-
-    if school_name_value is not null and school_name_value <> '' then
-      raw_row := raw_row || jsonb_build_object('School', school_name_value);
-    end if;
-
-    if sport_variant_value is not null and sport_variant_value <> '' then
-      raw_row := raw_row || jsonb_build_object('Football Format', sport_variant_value);
-    end if;
-
-    insert_columns := array['school', 'sport', 'season', 'stat_row'];
-    insert_values := array[
-      format('%L', school_name_value),
-      format('%L', coalesce(submission_record.sport, game_payload ->> 'sport', 'unknown')),
-      format('%L', season_value),
-      format('%L::jsonb', raw_row::text)
-    ];
-
-    if has_raw_school_id then
-      insert_columns := array_append(insert_columns, 'school_id');
-      insert_values := array_append(insert_values, format('%L', school_id_value));
-    end if;
-
-    if has_raw_source_url then
-      insert_columns := array_append(insert_columns, 'source_url');
-      insert_values := array_append(insert_values, format('%L', coalesce(submission_record.original_data, submission_record.id::text)));
-    end if;
-
-    if has_raw_history_url then
-      insert_columns := array_append(insert_columns, 'history_url');
-      insert_values := array_append(insert_values, 'null');
-    end if;
-
-    if has_raw_sport_variant then
-      insert_columns := array_append(insert_columns, 'sport_variant');
-      insert_values := array_append(insert_values, format('%L', sport_variant_value));
-    end if;
-
-    insert_sql := format(
-      'insert into public.raw_stat_rows (%s) values (%s)',
-      array_to_string(insert_columns, ', '),
-      array_to_string(insert_values, ', ')
-    );
-
-    execute insert_sql;
 
     if new_game_id is not null then
       insert into public.player_stats (
@@ -324,3 +382,7 @@ begin
   where id = submission_id;
 end;
 $$;
+
+revoke execute on function public.write_approved_submission(uuid) from public, anon, authenticated;
+
+commit;

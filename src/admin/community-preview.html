@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Sample Admin Inbox | National Prep Deaf Sports</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../community.css" />
+</head>
+<body class="public-page">
+  <main class="community-page">
+    <h1>Sample admin inbox</h1>
+    <p class="community-preview">Sample entries stay in this browser. Use invented information to try a contact message, an athlete contribution, or a review decision.</p>
+    <p><a href="../contact.html?sample=1">Try Contact NPDS</a> · <a href="../submit-athlete.html?sample=1">Try submitting stats</a></p>
+    <div class="community-workspace" id="sampleInbox"></div>
+  </main>
+  <script type="module">
+    import { mountCommunityInbox } from "./communityInbox.js";
+    import { previewHost } from "../communityClient.js";
+    const inbox = document.querySelector("#sampleInbox");
+    if (previewHost) mountCommunityInbox(inbox, { demo: true });
+    else inbox.textContent = "The sample inbox is available on the preview site.";
+  </script>
+</body>
+</html>
