@@ -19,7 +19,7 @@ const sportFilter = document.querySelector("#sportFilter");
 const seasonFilter = document.querySelector("#seasonFilter");
 const footballFormatFilter = document.querySelector("#footballFormatFilter");
 const footballFormatFilterField = document.querySelector("#footballFormatFilterField");
-const statsViewFilter = document.querySelector("#statsViewFilter");
+let statsView = "season";
 const applyFiltersBtn = document.querySelector("#applyFiltersBtn");
 
 let activeRequest = 0;
@@ -156,19 +156,19 @@ function getSelectedDivisionSchoolIds() {
 }
 
 function onFiltersChanged() {
+  ++activeRequest;
   hasAppliedFilters = false;
-  updateStatus("Select filters, then click Explore Records.");
-  renderResearchEmptyState("Select filters, then click Explore Records.");
+  updateStatus("");
+  renderResearchEmptyState("Search by athlete, or choose a sport or school.");
 }
 
-async function runSearch({ force = false } = {}) {
+async function runSearch({ force = false, reveal = false } = {}) {
   const query = (filterInput?.value || "").trim();
   const filters = buildFilters();
 
   if (!hasMeaningfulFilters(query, filters)) {
-    hasAppliedFilters = false;
-    updateStatus("Select filters, then click Explore Records.");
-    renderResearchEmptyState("Select filters, then click Explore Records.");
+    onFiltersChanged();
+    updateStatus("Choose at least one filter or enter an athlete’s name.");
     return;
   }
 
@@ -180,7 +180,8 @@ async function runSearch({ force = false } = {}) {
   hasAppliedFilters = true;
 
   const requestId = ++activeRequest;
-  updateStatus("Loading records...");
+  updateStatus("Loading records…");
+  if (reveal) document.getElementById("research-results")?.scrollIntoView({ block: "start" });
 
   try {
     const records = await fetchSportsRecords(query, filters);
@@ -189,7 +190,6 @@ async function runSearch({ force = false } = {}) {
       return;
     }
 
-    const statsView = statsViewFilter ? statsViewFilter.value : "season";
     const renderSummary = renderRecords(recordsContainer, statsView, filters, records);
 
     if (!renderSummary?.renderedCount) {
@@ -197,7 +197,8 @@ async function runSearch({ force = false } = {}) {
       return;
     }
 
-    updateStatus(`${renderSummary.renderedCount} record(s) shown.`);
+    const totals = new Intl.NumberFormat("en-US").format(renderSummary.renderedCount);
+    updateStatus(`${totals} ${renderSummary.renderedCount === 1 ? "record" : "records"} found`);
   } catch (error) {
     if (requestId !== activeRequest) {
       return;
@@ -413,9 +414,14 @@ async function init() {
     refreshScopedFilterOptions();
     toggleFootballFormatFilter();
 
-    hasAppliedFilters = false;
-    updateStatus("Select filters, then click Explore Records.");
-    renderResearchEmptyState("Select filters, then click Explore Records.");
+    if (hasMeaningfulFilters(filterInput?.value.trim(), buildFilters())) {
+      if (seasonFilter?.value || divisionFilter?.value || footballFormatFilter?.value) {
+        document.querySelector(".research-extra").open = true;
+      }
+      await runSearch({ force: true });
+    } else {
+      onFiltersChanged();
+    }
   } catch (error) {
     console.error(error);
     updateStatus("Could not load filters.");
@@ -425,12 +431,25 @@ async function init() {
 
 if (applyFiltersBtn) {
   applyFiltersBtn.addEventListener("click", () => {
-    runSearch({ force: true });
+    runSearch({ force: true, reveal: true });
   });
 }
 
+document.getElementById("clearResearchFilters")?.addEventListener("click", () => {
+  for (const control of [filterInput, schoolFilter, sportFilter, seasonFilter, divisionFilter, footballFormatFilter]) {
+    if (control) control.value = "";
+  }
+  refreshScopedFilterOptions();
+  toggleFootballFormatFilter();
+  onFiltersChanged();
+  filterInput?.focus();
+});
+
 if (filterInput) {
   filterInput.addEventListener("input", onFiltersChanged);
+  filterInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") runSearch({ force: true, reveal: true });
+  });
 }
 
 if (schoolFilter) {
@@ -460,14 +479,13 @@ if (footballFormatFilter) {
   footballFormatFilter.addEventListener("change", onFiltersChanged);
 }
 
-if (statsViewFilter) {
-  statsViewFilter.addEventListener("change", () => {
-    if (hasAppliedFilters) {
-      runSearch({ force: true });
-      return;
-    }
-
-    onFiltersChanged();
+const statsViewButtons = [...document.querySelectorAll("[data-stats-view]")];
+for (const button of statsViewButtons) {
+  button.addEventListener("click", () => {
+    statsView = button.dataset.statsView;
+    statsViewButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    if (hasAppliedFilters) runSearch({ force: true });
+    else onFiltersChanged();
   });
 }
 

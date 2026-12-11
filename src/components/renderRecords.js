@@ -1,3 +1,5 @@
+import { extractAthleteNameCandidates } from "../services/publicEntityService.js";
+import { escapeHtml } from "../archiveUi.js";
 import { footballFormatLabel, isFootballSportValue, normalizeFootballFormat } from "../footballFormat.js";
 import { completeFootballStatRow, footballCareerStat, normalizeFootballStatRow } from "../footballStats.js";
 import { normalizePublicRecordRows } from "../publicRecordNormalizer.js";
@@ -45,13 +47,13 @@ const sportColumns = {
     { key: 'gp', label: 'GP', type: 'number', field: 'GP' },
     { key: 'k', label: 'K', type: 'number', field: 'K' },
     { key: 'kpg', label: 'K/G', type: 'number', field: 'K/G' },
-    { key: 'dig', label: 'DIG', type: 'number', field: 'DIG' },
+    { key: 'dig', label: 'Digs', type: 'number', field: 'DIG' },
     { key: 'dpg', label: 'D/G', type: 'number', field: 'D/G' },
     { key: 'ace', label: 'ACE', type: 'number', field: 'ACE' },
     { key: 'apg', label: 'A/G', type: 'number', field: 'A/G' },
     { key: 'blk', label: 'BLK', type: 'number', field: 'BLK' },
     { key: 'bpg', label: 'B/G', type: 'number', field: 'B/G' },
-    { key: 'ast', label: 'AST', type: 'number', field: 'AST' },
+    { key: 'ast', label: 'Assists', type: 'number', field: 'AST' },
     { key: 'aspg', label: 'AS/G', type: 'number', field: 'AS/G' }
   ],
   football_passing: [
@@ -539,6 +541,7 @@ const statAliases = {
   PTS: ['POINTS'],
   REB: ['REBOUNDS', 'TRB', 'TOTREB'],
   AST: ['ASSISTS'],
+  DIG: ['DIGS', 'D'],
   STL: ['STEALS'],
   BLK: ['BLOCKS'],
   COMP: ['COMPLETIONS'],
@@ -1121,13 +1124,13 @@ const end = start + recordsPerPage;
 const pageRecords = currentRecords.slice(start, end);
 const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filters);
 
-  // Generate dynamic table headers
-  const statHeaders = columns
-    .map(
-      (col) =>
-        `<th class="stats-table-head-cell stats-table-head-cell-number" data-sort="${col.key}">${col.label}</th>`
-    )
-    .join('');
+  const sortHeader = (key, label, className = "") => {
+    const direction = currentSort.column === key ? (currentSort.ascending ? "ascending" : "descending") : "";
+    return `<th scope="col" class="stats-table-head-cell ${className}"${direction ? ` aria-sort="${direction}"` : ""}>
+      <button class="research-sort" type="button" data-sort="${key}">${label}<span aria-hidden="true">${direction === "ascending" ? "↑" : direction === "descending" ? "↓" : ""}</span></button>
+    </th>`;
+  };
+  const statHeaders = columns.map(col => sortHeader(col.key, col.label, "stats-table-head-cell-number")).join("");
 
   // Generate stat category tabs for baseball/softball/football
   const categoryTabsHTML = needsCategories ? `
@@ -1176,15 +1179,16 @@ const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filte
           </div>
         </div>
       </div>
-      <div class="stats-table-container">
+      <p class="table-scroll-note" id="researchScrollNote">Scroll the table to see more rows and stats. Player names stay in view.</p>
+      <div class="stats-table-container" role="region" aria-label="Sortable player statistics" aria-describedby="researchScrollNote" tabindex="0">
         <table class="stats-table">
           <thead>
             <tr>
-              <th class="stats-table-head-cell rank-head" data-sort="rank">#</th>
-              <th class="stats-table-head-cell player-head" data-sort="name">Player</th>
-              ${hideSchool ? '' : '<th class="stats-table-head-cell school-head" data-sort="school">School</th>'}
-              ${hideSport ? '' : '<th class="stats-table-head-cell sport-head" data-sort="sport">Sport</th>'}
-              <th class="stats-table-head-cell season-head" data-sort="season">Season</th>
+              <th class="stats-table-head-cell rank-head" scope="col" aria-label="Rank">#</th>
+              ${sortHeader("name", "Player", "player-head")}
+              ${hideSchool ? "" : sortHeader("school", "School", "school-head")}
+              ${hideSport ? "" : sortHeader("sport", "Sport", "sport-head")}
+              ${sortHeader("season", "Season", "season-head")}
               ${statHeaders}
             </tr>
           </thead>
@@ -1193,6 +1197,14 @@ const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filte
           </tbody>
           </table>
       </div>
+      ${totalPages > 1 ? `
+        <div class="research-page-end">
+          <div class="page-nav" aria-label="More results">
+            <button class="prev-page" type="button" ${currentPage === 1 ? "disabled" : ""}>Prev</button>
+            <span class="page-numbers">Page ${currentPage} of ${totalPages}</span>
+            <button class="next-page" type="button" ${currentPage === totalPages ? "disabled" : ""}>Next</button>
+          </div>
+        </div>` : ""}
       ${showSoccerReviewLegend ? `
         <div class="eligibility-legend soccer-review-legend">
           ${SOCCER_PUBLIC_REVIEW_MARKER} Source under review
@@ -1208,11 +1220,14 @@ const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filte
 
   container.innerHTML = tableHTML;
 
-  // Add click handlers to table headers for sorting
-  container.querySelectorAll("th[data-sort]").forEach((th) => {
-    th.addEventListener("click", () => {
-      const column = th.dataset.sort;
-      sortTable(column, container);
+  container.querySelectorAll(".research-sort").forEach(button => {
+    button.addEventListener("click", () => {
+      const table = container.querySelector(".stats-table-container");
+      const scrollLeft = table.scrollLeft;
+      sortTable(button.dataset.sort, container);
+      container.querySelector(".stats-table-container").scrollLeft = scrollLeft;
+      [...container.querySelectorAll(".research-sort")]
+        .find(control => control.dataset.sort === button.dataset.sort)?.focus({ preventScroll: true });
     });
   });
 
@@ -1246,28 +1261,20 @@ const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filte
     });
   }
 
-  // Prev button
-  const prevButton = container.querySelector(".prev-page");
-  if (prevButton) {
-    prevButton.addEventListener("click", () => {
-      if (currentPage > 1) {
-        currentPage--;
-        renderRecords(container, currentStatsView, currentFilters);
-      }
+  container.querySelectorAll(".prev-page, .next-page").forEach(button => {
+    button.addEventListener("click", () => {
+      const direction = button.classList.contains("next-page") ? 1 : -1;
+      const nextPage = currentPage + direction;
+      if (nextPage < 1 || nextPage > totalPages) return;
+      const scrollLeft = container.querySelector(".stats-table-container").scrollLeft;
+      currentPage = nextPage;
+      renderRecords(container, currentStatsView, currentFilters);
+      const table = container.querySelector(".stats-table-container");
+      table.scrollLeft = scrollLeft;
+      table.scrollIntoView({ block: "nearest" });
+      table.focus({ preventScroll: true });
     });
-  }
-
-  // Next button
-  const nextButton = container.querySelector(".next-page");
-  if (nextButton) {
-    nextButton.addEventListener("click", () => {
-      const totalPages = Math.ceil(currentRecords.length / recordsPerPage);
-      if (currentPage < totalPages) {
-        currentPage++;
-        renderRecords(container, currentStatsView, currentFilters);
-      }
-    });
-  }
+  });
 
   return {
     renderedCount: currentRecords.length,
@@ -1279,13 +1286,16 @@ function renderTableRows(records, startIndex = 0, sportType = 'basketball', hide
   
   return records
     .map((record, index) => {
-const rawAthleteName = record.stat_row?.["Athlete Name"] || "Unknown";
-let athleteName = getAthleteDisplayLabel(record, rawAthleteName);
-const isActive = record.season === latestSeason;
-
-const isExtended =
-  currentStatsView === 'career-extended' &&
-  rawAthleteName.endsWith('*');
+      const rawAthleteName = String(record.stat_row?.["Athlete Name"] || "").trim();
+      const fullName = extractAthleteNameCandidates(record.stat_row)
+        .find(name => {
+          const tokens = name.split(/\s+/);
+          return [tokens[0], tokens.at(-1)].every(token => (token?.match(/\p{L}/gu)?.length || 0) > 1) && tokens.length > 1;
+        });
+      const isActive = record.season === latestSeason;
+      const isExtended = currentStatsView === "career-extended" && rawAthleteName.endsWith("*");
+      const displayName = fullName || rawAthleteName || "Unknown";
+      const athleteName = getAthleteDisplayLabel(record, isExtended && !displayName.endsWith("*") ? `${displayName}*` : displayName);
       const school = getSchoolAbbrev(record.school);
       const sport = buildSportDisplayLabel(record);
       const season = record.season || "";
@@ -1335,18 +1345,18 @@ const isExtended =
           }
         }
         
-        return `<td class="stat-value stat-value-number">${value}</td>`;
+        return `<td class="stat-value stat-value-number">${escapeHtml(value)}</td>`;
       }).join('');
 
       return `
         <tr class="${isActive ? 'active-player' : ''}">
           <td class="rank-cell">${startIndex + index + 1}</td>
           <td class="athlete-name player-cell ${isExtended ? 'extended-player' : ''}">
-  ${athleteName}
+  ${escapeHtml(athleteName)}
 </td>
-          ${hideSchool ? '' : `<td class="school-cell">${school}</td>`}
-          ${hideSport ? '' : `<td class="sport-cell">${sport}</td>`}
-          <td class="season-cell">${season}</td>
+          ${hideSchool ? '' : `<td class="school-cell">${escapeHtml(school)}</td>`}
+          ${hideSport ? '' : `<td class="sport-cell">${escapeHtml(sport)}</td>`}
+          <td class="season-cell">${escapeHtml(season)}</td>
           ${statCells}
         </tr>
       `;
