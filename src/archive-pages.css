@@ -188,3 +188,8 @@
 .archive-shell .public-footer-copy,
 .archive-shell .public-footer-link { color: var(--archive-muted); }
 .archive-shell .public-footer-link:hover { color: var(--archive-accent); }
+
+@media (max-width: 520px) {
+  #standings .archive-table :is(th, td) { padding-inline: .45rem; }
+  .archive-table tbody th[scope="row"] { min-width: 11rem; }
+}
