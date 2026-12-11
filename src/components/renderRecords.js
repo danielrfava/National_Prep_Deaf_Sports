@@ -1,4 +1,5 @@
-import { footballFormatLabel, isFootballSportValue } from "../footballFormat.js";
+import { footballFormatLabel, isFootballSportValue, normalizeFootballFormat } from "../footballFormat.js";
+import { completeFootballStatRow, footballCareerStat, normalizeFootballStatRow } from "../footballStats.js";
 import { normalizePublicRecordRows } from "../publicRecordNormalizer.js";
 import {
   SOCCER_PUBLIC_REVIEW_MARKER,
@@ -54,25 +55,25 @@ const sportColumns = {
     { key: 'aspg', label: 'AS/G', type: 'number', field: 'AS/G' }
   ],
   football_passing: [
-    { key: 'gp', label: 'GP', type: 'number', field: 'GP' },
-    { key: 'comp', label: 'COMP', type: 'number', field: 'COMP' },
-    { key: 'att', label: 'ATT', type: 'number', field: 'ATT' },
-    { key: 'pct', label: 'PCT', type: 'number', field: 'PCT' },
-    { key: 'yds', label: 'YDS', type: 'number', field: 'YDS' },
-    { key: 'ypg', label: 'YPG', type: 'number', field: 'YPG' },
-    { key: 'td', label: 'TD', type: 'number', field: 'TD' },
-    { key: 'int', label: 'INT', type: 'number', field: 'INT' },
-    { key: 'qbr', label: 'QBR', type: 'number', field: 'QBR' },
-    { key: 'rating', label: 'Rating', type: 'number', field: 'Rating' }
+    { key: 'gp', label: 'Pass GP', type: 'number', field: 'PASS_GP' },
+    { key: 'comp', label: 'Completions', type: 'number', field: 'PASS_COMP' },
+    { key: 'att', label: 'Pass Attempts', type: 'number', field: 'PASS_ATT' },
+    { key: 'pct', label: 'Comp %', type: 'number', field: 'PASS_PCT' },
+    { key: 'yds', label: 'Passing Yards', type: 'number', field: 'PASS_YDS' },
+    { key: 'ypg', label: 'Pass Yards/G', type: 'number', field: 'PASS_YPG' },
+    { key: 'td', label: 'Pass TD', type: 'number', field: 'PASS_TD' },
+    { key: 'int', label: 'Pass INT', type: 'number', field: 'PASS_INT' },
+    { key: 'qbr', label: 'QBR', type: 'number', field: 'PASS_QBR' },
+    { key: 'rating', label: 'QB Rating', type: 'number', field: 'PASS_RATING' }
   ],
   football_rushing: [
-    { key: 'gp', label: 'GP', type: 'number', field: 'GP' },
-    { key: 'att', label: 'ATT', type: 'number', field: 'ATT' },
-    { key: 'yds', label: 'YDS', type: 'number', field: 'YDS' },
-    { key: 'avg', label: 'AVG', type: 'number', field: 'AVG' },
-    { key: 'ypg', label: 'YPG', type: 'number', field: 'YPG' },
-    { key: 'td', label: 'TD', type: 'number', field: 'TD' },
-    { key: 'long', label: 'Long', type: 'number', field: 'Long' },
+    { key: 'gp', label: 'Rush GP', type: 'number', field: 'RUSH_GP' },
+    { key: 'att', label: 'Carries', type: 'number', field: 'RUSH_ATT' },
+    { key: 'yds', label: 'Rushing Yards', type: 'number', field: 'RUSH_YDS' },
+    { key: 'avg', label: 'Yards/Carry', type: 'number', field: 'RUSH_AVG' },
+    { key: 'ypg', label: 'Rush Yards/G', type: 'number', field: 'RUSH_YPG' },
+    { key: 'td', label: 'Rush TD', type: 'number', field: 'RUSH_TD' },
+    { key: 'long', label: 'Longest Rush', type: 'number', field: 'RUSH_LONG' },
     { key: 'fum', label: 'FUM', type: 'number', field: 'FUM' },
     { key: 'rec', label: 'REC', type: 'number', field: 'REC' },
     { key: 'recyds', label: 'Rec YDS', type: 'number', field: 'Rec YDS' },
@@ -345,8 +346,8 @@ function getCategoriesForSport(sport) {
   
   if (sportType === 'football') {
     return [
-      { key: 'passing', label: 'Passing' },
-      { key: 'rushing', label: 'Rushing' },
+      { key: 'passing', label: 'Passing Stats' },
+      { key: 'rushing', label: 'Rushing Stats' },
       { key: 'receiving', label: 'Receiving' },
       { key: 'defense', label: 'Defense' }
     ];
@@ -669,7 +670,8 @@ function aggregateCareerStats(records, maxSeasons = Infinity) {
     // e.g., "A. Senics(Fr)" -> "A. Senics"
     const cleanName = rawName.replace(/\((Fr|So|Jr|Sr)\)/i, '').trim();
     
-    const key = `${cleanName}|${record.school}|${buildSportContextKey(record.sport, record.gender)}`; // Key by name + school + canonical sport context
+    const format = isFootballSportValue(record.sport) ? normalizeFootballFormat(record.sport_variant) : "";
+    const key = `${cleanName}|${record.school}|${buildSportContextKey(record.sport, record.gender)}|${format}`;
     if (!playerMap.has(key)) {
       const statTotals = {};
       columns.forEach(col => {
@@ -682,6 +684,7 @@ function aggregateCareerStats(records, maxSeasons = Infinity) {
         sport: normalizedRecord.sport,
         gender: normalizedRecord.gender,
         sportDisplay: normalizedRecord.sport_display,
+        format,
         seasons: new Set(),
         seasonData: new Map(), // Track data per season to avoid duplicates
         seasonSourceFlags: new Map(),
@@ -817,7 +820,14 @@ const effectiveSourceFlags = mergeSoccerReviewFlags(
         };
     
 // Calculate career averages or totals for each stat
+const footballSeasons = sportType === 'football'
+  ? effectiveSeasons.map(season => player.seasonData.get(season).stat_row)
+  : [];
 columns.forEach(col => {
+  if (col.field.startsWith('PASS_') || col.field.startsWith('RUSH_')) {
+    careerStats[col.field] = footballCareerStat(footballSeasons, col.field);
+    return;
+  }
   if (col.key === 'gp') return;
 
   const total = maxSeasons !== Infinity
@@ -865,6 +875,7 @@ columns.forEach(col => {
       sport: player.sport,
       gender: player.gender,
       sport_display: player.sportDisplay,
+      sport_variant: player.format || null,
       season: seasonDisplay,
       source_flags: effectiveSourceFlags
     });
@@ -882,18 +893,21 @@ records.forEach(record => {
   const sport = buildSportContextKey(record.sport, record.gender);
   const season = (record.season || "").trim();
 
-  const key = `${name}|${school}|${sport}|${season}`;
+  const football = isFootballSportValue(record.sport);
+  const format = football ? normalizeFootballFormat(record.sport_variant) : "";
+  const statRow = football ? normalizeFootballStatRow(record.stat_row || {}) : record.stat_row;
+  const key = `${name}|${school}|${sport}|${season}|${format}`;
 
   if (!seasonMap.has(key)) {
     seasonMap.set(key, applySoccerPublicReviewFields({
       ...record,
       ...normalizedRecord,
-      stat_row: { ...record.stat_row }
+      stat_row: { ...statRow }
     }));
   } else {
     const existing = seasonMap.get(key);
 
-    Object.entries(record.stat_row || {}).forEach(([k, v]) => {
+    Object.entries(statRow || {}).forEach(([k, v]) => {
       if (v !== null && v !== undefined && v !== "") {
         existing.stat_row[k] = v;
       }
@@ -904,7 +918,10 @@ records.forEach(record => {
   }
 });
 
-  return Array.from(seasonMap.values());
+  return Array.from(seasonMap.values(), record => {
+    if (isFootballSportValue(record.sport)) completeFootballStatRow(record.stat_row);
+    return record;
+  });
 }
 
 function buildPreparedRecords(records, statsView = 'season') {
@@ -954,18 +971,23 @@ export function renderRecords(container, statsView = 'season', filters = {}, rec
   currentStatsView = statsView;
   currentFilters = filters;
 
-  const newContext = getSortContext(statsView, filters);
+  if (Array.isArray(records)) {
+    rawRecords = normalizePublicRecordRows(records);
+    currentPage = 1;
+  }
 
+  const selectedSport = filters.sport || rawRecords[0]?.sport;
+  const categories = getCategoriesForSport(selectedSport);
+  if (categories.length && !categories.some(category => category.key === currentStatCategory)) {
+    currentStatCategory = isFootballSportValue(selectedSport) ? 'rushing' : categories[0].key;
+  }
+
+  const newContext = getSortContext(statsView, filters);
   if (newContext !== lastSortContext) {
     currentSort.column = null;
     currentSort.ascending = false;
     lastSortContext = newContext;
   }
-
-if (Array.isArray(records)) {
-  rawRecords = normalizePublicRecordRows(records);
-  currentPage = 1;
-}
 
 let displayRecords = buildPreparedRecords(rawRecords, statsView);
 
@@ -992,18 +1014,10 @@ if (!currentRecords.length) {
 }
   // Determine which columns to hide based on filters
   const hideSchool = filters.schoolId && filters.schoolId !== '';
-  const hideSport = filters.sport && filters.sport !== '';
+  const hideSport = Boolean(filters.sport) && (
+    !isFootballSportValue(filters.sport) || Boolean(filters.footballFormat || filters.footballVariant)
+  );
   
-  // Set default stat category based on sport if not already set appropriately
-  if (displayRecords.length > 0) {
-    const sportType = detectSportType(displayRecords[0].sport);
-    if (sportType === 'football' && ['batting', 'pitching'].includes(currentStatCategory)) {
-      currentStatCategory = 'rushing'; // Default for football
-    } else if ((sportType === 'baseball' || sportType === 'softball') && 
-               ['passing', 'rushing', 'defense'].includes(currentStatCategory)) {
-      currentStatCategory = 'batting'; // Default for baseball/softball
-    }
-  }
 // Apply user-selected sort (after default sort logic)
 if (currentSort.column && currentRecords.length > 0) {
   const sportTypeForSort = detectSportType(
@@ -1119,7 +1133,7 @@ const showSoccerReviewLegend = shouldRenderSoccerReviewLegend(pageRecords, filte
   const categoryTabsHTML = needsCategories ? `
     <div class="stat-category-tabs">
       ${getCategoriesForSport(displayRecords[0]?.sport).map(cat => `
-        <button class="stat-tab ${currentStatCategory === cat.key ? 'active' : ''}" data-category="${cat.key}">
+        <button class="stat-tab ${currentStatCategory === cat.key ? 'active' : ''}" type="button" aria-pressed="${currentStatCategory === cat.key}" data-category="${cat.key}">
           ${cat.label}
         </button>
       `).join('')}

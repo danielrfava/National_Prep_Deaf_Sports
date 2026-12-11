@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>School Archive | National Prep Deaf Sports</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
+  </head>
+  <body class="public-page">
+    <header data-public-nav></header>
+    <main class="public-main archive-page">
+        <header class="archive-masthead"><h1 id="schoolTitle">School archive</h1><p id="schoolDetails"></p></header>
+        <nav id="schoolSports" class="archive-switches" aria-label="School sports" hidden></nav>
+        <section class="archive-section" aria-labelledby="schoolSeasonTitle">
+          <h2 id="schoolSeasonTitle">Season record</h2>
+          <div class="archive-controls"><label>Season<select id="schoolSeason"></select></label></div>
+          <p id="schoolStatus" role="status"></p><div id="schoolRecord"></div>
+          <div class="archive-source-list"><a class="archive-text-link" id="schoolResearch" href="./stats.html">Research player records</a>
+          <a class="archive-text-link" href="./schools.html">Browse schools</a></div>
+        </section>
+        <section class="archive-section" aria-labelledby="schoolGameTitle">
+          <h2 id="schoolGameTitle">Game results</h2><div id="schoolGames" aria-live="polite"></div>
+        </section>
+    </main>
+    <footer data-public-footer></footer>
+    <script src="./env.js"></script>
+    <script type="module" src="./school.js"></script>
+  </body>
+</html>

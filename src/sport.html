@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sports | National Prep Deaf Sports</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
+  </head>
+  <body class="public-page">
+    <header data-public-nav></header>
+    <main class="public-main archive-page">
+        <header class="archive-masthead"><h1 id="sportTitle">Sports</h1><p id="sportDescription"></p></header>
+        <nav id="sportTabs" class="archive-switches" aria-label="Teams and formats" hidden></nav>
+        <section id="archiveHighlight" class="archive-section" hidden aria-labelledby="highlightTitle">
+          <h2 id="highlightTitle">From the archive</h2><p id="highlightText" aria-live="polite"></p>
+          <button id="highlightNext" class="nav-link" type="button">Next highlight</button>
+        </section>
+        <section class="archive-section" aria-labelledby="standingsTitle">
+          <h2 id="standingsTitle">Season standings</h2>
+          <div class="archive-controls">
+            <label>Season<select id="standingSeason"></select></label>
+            <label>Division<select id="standingDivision">
+              <option value="">All divisions</option><option value="d1">Division 1</option><option value="d2">Division 2</option>
+            </select></label>
+          </div>
+          <p id="standingStatus" role="status"></p><div id="standings"></div>
+          <a class="archive-text-link" id="sportResearch" href="./stats.html">Research player records</a>
+        </section>
+    </main>
+    <footer data-public-footer></footer>
+    <script src="./env.js"></script>
+    <script type="module" src="./sport.js"></script>
+  </body>
+</html>
