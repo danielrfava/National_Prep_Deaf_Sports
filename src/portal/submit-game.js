@@ -1,3 +1,5 @@
+import { bindPhotoSubmission } from "./photoSubmission.js";
+import { showPortalIdentity } from "./portalIdentity.js";
 import { supabase } from "../supabaseClient.js";
 import { inspectSpreadsheet, finalizeSpreadsheetParse } from "../parsers/spreadsheetParser.js";
 import { formatForSupabase, submitToSupabase } from "../parsers/dataFormatter.js";
@@ -170,6 +172,8 @@ async function requireAuth() {
   }
 
   currentUser = profile;
+  showPortalIdentity(profile);
+  bindPhotoSubmission(profile);
   setStatus(`Signed in as ${profile.full_name} - ${profile.school_name || "School not set"}`);
 }
 
@@ -1074,13 +1078,13 @@ async function submitSpreadsheet() {
     };
 
     const formatted = await formatForSupabase(finalizedData, metadata);
-    const result = await submitToSupabase(formatted);
+    const result = await submitToSupabase({ ...formatted, school_review_required: true });
 
     if (!result.success) {
       throw new Error(result.error || "Submission failed.");
     }
 
-    alert("Spreadsheet submitted successfully. It is now pending admin review.");
+    alert("Spreadsheet submitted successfully. It is now pending school review.");
     window.location.href = "dashboard.html";
   } catch (error) {
     console.error(error);
@@ -1692,13 +1696,13 @@ async function submitMode2BoxScore() {
     };
 
     const formatted = await formatForSupabase(mode2ParsedData, metadata);
-    const result = await submitToSupabase(formatted);
+    const result = await submitToSupabase({ ...formatted, school_review_required: true });
 
     if (!result.success) {
       throw new Error(result.error || "Submission failed.");
     }
 
-    boxStatus.textContent = "Flexible lane upload submitted successfully and is now pending admin review.";
+    boxStatus.textContent = "Flexible lane upload submitted successfully and is now pending school review.";
     mode2PreviewCard.classList.add("hidden");
 
     boxScoreInput.value = "";
@@ -1945,7 +1949,7 @@ async function submitPdfUpload() {
     idleLabel: "Submit Evidence for Review",
     statusTarget: pdfStatus,
     pendingStatus: "Submitting evidence intake...",
-    successStatus: "Evidence submitted successfully and queued for admin review.",
+    successStatus: "Evidence submitted successfully and queued for school review.",
     onSuccess: () => {
       pdfDraftPayload = null;
       pdfPreviewCard.classList.add("hidden");
@@ -1993,7 +1997,7 @@ async function submitDraftPayload({
     };
 
     const formatted = await formatForSupabase(draft.parsedData, metadata);
-    const result = await submitToSupabase(formatted);
+    const result = await submitToSupabase({ ...formatted, school_review_required: true });
 
     if (!result.success) {
       throw new Error(result.error || "Submission failed.");

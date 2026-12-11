@@ -1,3 +1,5 @@
+import { getCoachSourceRecords } from "./coachSourceRecords.js";
+import { showPortalIdentity } from "./portalIdentity.js";
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
@@ -159,6 +161,8 @@ async function init() {
   }
 
   currentUser = profile;
+  showPortalIdentity(profile);
+  renderCoachMilestones(profile);
 
   if (elements.publicSchoolLink) {
     elements.publicSchoolLink.href = currentUser.school_id
@@ -741,35 +745,77 @@ function buildEligibleMilestoneLeaders(rows, sport, currentSchoolYear) {
 
 function buildMilestoneItems(rows, sport, currentSchoolYear) {
   const config = SPORT_METRIC_CONFIG[sport];
-  if (!config) {
-    return [];
+  if (!config) return [];
+
+  const metric = config.label.toLowerCase();
+  const items = [];
+  for (const leader of buildEligibleMilestoneLeaders(rows, sport, currentSchoolYear)) {
+    const target = config.thresholds.find(value => value > leader.total && value - leader.total <= config.nearDelta);
+    if (!target) continue;
+    const away = target - leader.total;
+    const participation = leader.eligibilityMode === "fallback"
+      ? `Current participation inferred from ${leader.fallbackSeason}.`
+      : `${currentSchoolYear} participation confirmed.`;
+    items.push({
+      title: `${leader.athlete} · ${formatMetric(away)} ${metric} to ${formatMetric(target)} career`,
+      meta: `${formatMetric(leader.total)} in the four-year school archive. ${participation}`,
+      away,
+    });
   }
 
-  return buildEligibleMilestoneLeaders(rows, sport, currentSchoolYear)
-    .map((leader) => {
-      const nextThreshold = config.thresholds.find((threshold) => leader.total < threshold && threshold - leader.total <= config.nearDelta);
-      if (!nextThreshold) {
-        return null;
-      }
-
-      const away = Math.max(0, nextThreshold - leader.total);
-      const participationMeta =
-        leader.eligibilityMode === "fallback"
-          ? `Current-season rows are not approved yet, so this is temporarily inferred from ${leader.fallbackSeason}${
-              leader.latestClassTag && leader.nextClassTag
-                ? ` (${leader.latestClassTag} to likely ${leader.nextClassTag})`
-                : ""
-            }.`
-          : `${currentSchoolYear} participation confirmed.`;
-      return {
-        title: `${leader.athlete} is ${formatMetric(away)} away from ${formatMetric(nextThreshold)} ${config.label.toLowerCase()}.`,
-        meta: `${formatMetric(leader.total)} career ${config.label.toLowerCase()} across the last ${SCHOOL_YEAR_CAREER_WINDOW_YEARS} school years. ${participationMeta}`,
+  const historicalRecord = consolidateSportRows(rows).reduce((best, row) => {
+    if (!row.season || isSameSchoolYear(row.season, currentSchoolYear)) return best;
+    const total = getMetricValue(row.stat_row, config);
+    return total > (best?.total || 0) ? { ...row, total } : best;
+  }, null);
+  for (const leader of buildSeasonLeaders(rows, sport, currentSchoolYear)) {
+    if (historicalRecord && leader.total <= historicalRecord.total && historicalRecord.total - leader.total <= config.nearDelta) {
+      const away = Math.floor(historicalRecord.total - leader.total) + 1;
+      items.push({
+        title: `${leader.athlete} · ${formatMetric(away)} ${metric} to pass the school season mark`,
+        meta: `${historicalRecord.athlete} set the archived mark of ${formatMetric(historicalRecord.total)} in ${historicalRecord.season}.`,
         away,
-      };
-    })
-    .filter(Boolean)
-    .sort((left, right) => left.away - right.away)
-    .slice(0, 8);
+      });
+    }
+  }
+
+  return items.sort((left, right) => left.away - right.away).slice(0, 8);
+}
+
+async function renderCoachMilestones(profile) {
+  const list = document.getElementById("coachMilestoneList");
+  if (!list || !profile.school_name) return;
+  const schoolYear = getCurrentSchoolYear();
+  const sourced = getCoachSourceRecords(profile.school_id, normalizeSchoolYearLabel(schoolYear));
+  list.innerHTML = sourced.map(row => {
+    const target = (Math.floor(row.wins / 100) + 1) * 100;
+    const away = target - row.wins;
+    const milestone = away <= 10 ? ` · ${away} ${away === 1 ? "win" : "wins"} to ${target}` : "";
+    return `<li>
+      <strong>${escapeHtml(row.coach)}${milestone}</strong>
+      <div class="meta">${escapeHtml(row.sport)} · ${row.wins}–${row.losses} at ISD · ${row.seasonRecord} this season</div>
+      <div class="meta">${escapeHtml(row.lastGame)} · Next listed game ${escapeHtml(row.nextGame)}</div>
+      <a href="${escapeHtmlAttr(row.source)}">${escapeHtml(row.sourceName)} · checked ${escapeHtml(row.checked)}</a>
+    </li>`;
+  }).join("");
+  const { data, error } = await supabase.from("vw_team_coach_records_public_safe")
+    .select("coach_name,sport,wins,last_season").eq("school_name", profile.school_name);
+  if (error) {
+    if (!sourced.length) list.innerHTML = '<li class="empty">Coach records could not be loaded.</li>';
+    return;
+  }
+  const recent = (data || []).filter(row => !sourced.some(item => item.coach.toLowerCase() === row.coach_name.toLowerCase()) &&
+    (isSameSchoolYear(row.last_season, schoolYear) || isImmediatePreviousSchoolYear(row.last_season, schoolYear)));
+  list.insertAdjacentHTML("beforeend", recent.map(row => {
+    const wins = Number(row.wins);
+    const target = (Math.floor(wins / 100) + 1) * 100;
+    const current = isSameSchoolYear(row.last_season, schoolYear);
+    const title = current && target - wins <= 10
+      ? `${row.coach_name} · ${target - wins} wins to ${target}`
+      : `${row.coach_name} · ${wins} verified wins`;
+    return renderListItem(title, `${titleCase(row.sport)} · through ${normalizeSchoolYearLabel(row.last_season)}${current ? "" : " · Current total unverified"}`);
+  }).join(""));
+  if (!list.children.length) list.innerHTML = '<li class="empty">No recent verified coach records for this school.</li>';
 }
 
 function buildCoverageGapItems(rows, currentSchoolYear) {

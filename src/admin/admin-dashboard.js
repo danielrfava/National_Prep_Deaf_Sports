@@ -1,3 +1,4 @@
+import { schoolReviewEnabled } from "../portal/schoolSubmissionReview.js";
 import { supabase } from "../supabaseClient.js";
 import { mountAdminSchoolDirectory } from "./school-directory.js";
 import { runBaseballSoftballAudit } from "./baseballSoftballAudit.js";
@@ -56,6 +57,12 @@ const elements = {
   totalSubmissionsCount: document.getElementById("totalSubmissionsCount"),
 };
 
+let schoolReviewAvailable = false;
+
+function schoolReviewed(query) {
+  return schoolReviewAvailable ? query.or("school_review_required.eq.false,school_review_decision.eq.approved") : query;
+}
+
 window.addEventListener("DOMContentLoaded", init);
 
 async function init() {
@@ -80,6 +87,7 @@ async function init() {
     elements.adminIdentityChip.textContent = profile.full_name || profile.email || "Admin";
   }
 
+  schoolReviewAvailable = await schoolReviewEnabled();
   bindEvents();
   await loadDashboard();
 }
@@ -396,7 +404,7 @@ async function loadStats() {
       .select("*", { count: "exact", head: true })
       .in("status", ["pending", "approved"])
       .is("activated_at", null),
-    supabase.from("game_submissions").select("*", { count: "exact", head: true }).eq("status", "pending"),
+    schoolReviewed(supabase.from("game_submissions").select("*", { count: "exact", head: true }).eq("status", "pending")),
     supabase
       .from("game_submissions")
       .select("*", { count: "exact", head: true })
@@ -444,13 +452,13 @@ async function fetchPendingUsers() {
 }
 
 async function fetchPendingSubmissions() {
-  const { data, error } = await supabase
+  const { data, error } = await schoolReviewed(supabase
     .from("game_submissions")
     .select(
       "id, created_at, game_date, sport, gender, location, home_team_id, away_team_id, home_score, away_score, submission_method, status, original_data, submitter_school_id, game_data, user_profiles!submitted_by(full_name, school_name, email)"
     )
     .eq("status", "pending")
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true }));
 
   if (error) {
     throw error;
@@ -774,6 +782,7 @@ function renderSubmissionCard(submission) {
     </div>
 
     <div class="action-buttons">
+      ${submission.game_data?.school_evidence_path ? '<button class="btn" type="button" data-action="open-school-photo">Get original photo link</button><a data-school-photo-link target="_blank" rel="noopener noreferrer" hidden>View original photo</a>' : ""}
       <button class="btn btn-approve" type="button" data-action="approve-submission" ${
         model.canApprove ? "" : "disabled"
       }>
@@ -991,6 +1000,10 @@ function buildSubmissionReviewModel(submission) {
     type,
     unresolvedHeaders,
   });
+
+  if (submission.game_data?.school_evidence_path && !players.length) {
+    blockingReasons.push("Photo evidence is ready for transcription. Add and check the stat rows before publishing.");
+  }
 
   return {
     blockingReasons,
@@ -1604,6 +1617,21 @@ async function handleSubmissionActionsClick(event) {
 
   const submissionId = card.dataset.submissionId;
   if (!submissionId) {
+    return;
+  }
+
+  if (button.dataset.action === "open-school-photo") {
+    const evidence = pendingSubmissions.find((item) => item.id === submissionId)?.game_data?.school_evidence_path;
+    if (!evidence) return;
+    const { data, error } = await supabase.storage.from("school-submission-evidence").createSignedUrl(evidence, 120);
+    if (error) {
+      alert("Could not open the original photo.");
+      return;
+    }
+    const link = card.querySelector("[data-school-photo-link]");
+    link.href = data.signedUrl;
+    link.hidden = false;
+    link.focus();
     return;
   }
 

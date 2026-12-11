@@ -56,6 +56,7 @@
     @media (max-width: 1120px) { .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .grid{grid-template-columns:1fr;} .section-grid{grid-template-columns:1fr;} }
     @media (max-width: 760px) { .shell{margin-top:10px;padding:0 10px;} .kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
   </style>
+  <link rel="stylesheet" href="./ad-workflow.css" />
 </head>
 <body>
   <header class="topbar">
@@ -71,6 +72,7 @@
         <a class="nav-link" href="dashboard.html">Dashboard</a>
         <a class="nav-link" href="submit-game.html">Submit Stats</a>
       </nav>
+      <span class="portal-identity" data-portal-identity hidden></span>
       <button id="logoutBtn" class="logout" type="button">Logout</button>
     </div>
   </header>
@@ -111,11 +113,12 @@
     <div class="grid">
       <div class="stack">
         <section class="panel">
-          <div class="head"><h2>Milestone Watch</h2><p>Closest individual thresholds based on your current approved data.</p></div>
+          <div class="head"><h2>Milestone Watch</h2><p>Current-season and four-year career milestones for the selected sport.</p></div>
           <div class="body"><ul id="milestoneList" class="list"><li class="empty">Loading milestones...</li></ul></div>
         </section>
 
         <section class="panel">
+          <div class="head"><h2>Coach Win Milestones</h2><p>Verified wins in the NPDS archive and links to source records.</p></div><div class="body"><ul id="coachMilestoneList" class="list"></ul></div>
           <div class="head"><h2>Recently Approved</h2><p>Latest school submissions that cleared review.</p></div>
           <div class="body"><ul id="recentList" class="list"><li class="empty">Loading recent approvals...</li></ul></div>
         </section>

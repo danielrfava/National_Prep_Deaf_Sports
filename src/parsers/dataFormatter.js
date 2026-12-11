@@ -39,7 +39,6 @@ export async function formatForSupabase(parsedData, metadata) {
     game_date: formatDate(parsedData?.game?.date),
     sport: normalizedSport,
     gender: parsedGender,
-    sport_variant: footballFormat,
 
     home_team_id: homeSchoolId,
     away_team_id: awaySchoolId,
