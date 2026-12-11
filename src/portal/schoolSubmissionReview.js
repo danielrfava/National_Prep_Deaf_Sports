@@ -75,7 +75,7 @@ export function bindSchoolReview(profile) {
       const reason = element("textarea");
       reason.maxLength = 500;
       reasonLabel.append(reason);
-      const approve = element("button", "Approve for NPDS review");
+      const approve = element("button", evidence ? "Verify photo evidence" : "Approve and publish");
       const returnButton = element("button", "Return for correction");
       approve.value = "approved";
       returnButton.value = "returned";
@@ -93,7 +93,7 @@ export function bindSchoolReview(profile) {
           return;
         }
         approve.disabled = returnButton.disabled = true;
-        const { error: reviewError } = await supabase.rpc("review_school_submission", {
+        const { data: outcome, error: reviewError } = await supabase.rpc("review_school_submission", {
           submission_id: row.id, decision, review_note: reason.value.trim() || null,
         });
         if (reviewError) {
@@ -102,6 +102,11 @@ export function bindSchoolReview(profile) {
           return;
         }
         await refresh();
+        status.textContent = {
+          published: "Approved and published.",
+          evidence_verified: "Photo verified. Enter and check its stats before publication.",
+          returned: "Returned to the contributor for correction.",
+        }[outcome] || status.textContent;
       });
       details.append(form);
       results.append(details);

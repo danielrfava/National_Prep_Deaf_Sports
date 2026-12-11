@@ -41,13 +41,22 @@ returns trigger
 language plpgsql set search_path = ''
 as $$
 begin
-  if old.school_review_required and new.status = 'approved' and old.status is distinct from 'approved' then
-    if old.school_review_decision is distinct from 'approved' then
-      raise exception 'The school Athletic Director must approve this submission first.';
+  if new.status = 'approved' and old.status is distinct from 'approved' then
+    if old.school_review_required then
+      if old.school_review_decision is distinct from 'approved' then
+        raise exception 'The school Athletic Director must approve this submission first.';
+      end if;
+      if old.game_data ? 'school_evidence_path' and
+         jsonb_array_length(coalesce(old.game_data -> 'players', '[]'::jsonb)) = 0 then
+        raise exception 'Photo evidence needs checked stat rows before publication.';
+      end if;
     end if;
     if not exists (select 1 from public.user_profiles p where p.id = auth.uid()
-                   and p.role = 'admin' and p.status = 'approved' and p.archived_at is null) then
-      raise exception 'NPDS admin approval is required to publish this submission.';
+                   and p.status = 'approved' and p.archived_at is null and (
+                     p.role = 'admin' or (old.school_review_required and p.role = 'athletic_director'
+                     and p.school_id = old.submitter_school_id and old.school_review_by = p.id)
+                   )) then
+      raise exception 'An authorized reviewer is required to publish this submission.';
     end if;
   end if;
 
@@ -69,14 +78,16 @@ before update on public.game_submissions
 for each row execute function public.guard_school_submission_review();
 
 create function public.review_school_submission(submission_id uuid, decision text, review_note text default null)
-returns void
+returns text
 language plpgsql security definer set search_path = ''
 as $$
 declare
   actor public.user_profiles%rowtype;
+  reviewed public.game_submissions%rowtype;
+  canonical_school_name text;
 begin
   select * into actor from public.user_profiles where id = auth.uid();
-  if not found or actor.role <> 'athletic_director' or actor.status <> 'approved'
+  if not found or actor.role is distinct from 'athletic_director' or actor.status is distinct from 'approved'
      or actor.archived_at is not null or actor.school_id is null then
     raise exception 'An approved Athletic Director account is required.';
   end if;
@@ -87,14 +98,51 @@ begin
     raise exception 'Provide a reason when returning a submission.';
   end if;
 
-  update public.game_submissions
-     set school_review_decision = decision, school_review_by = actor.id, school_review_at = now(),
-         school_review_note = nullif(left(btrim(review_note), 500), '')
+  select * into reviewed from public.game_submissions
    where id = submission_id and submitter_school_id = actor.school_id
-     and school_review_required and status = 'pending' and school_review_decision is null;
+     and school_review_required and status = 'pending' and school_review_decision is null
+   for update;
   if not found then
     raise exception 'No school submission is awaiting your review.';
   end if;
+
+  if decision = 'approved' and not (reviewed.game_data ? 'school_evidence_path') then
+    if reviewed.game_date is null or jsonb_typeof(reviewed.game_data -> 'players') is distinct from 'array'
+       or jsonb_array_length(reviewed.game_data -> 'players') = 0 then
+      raise exception 'Add checked player stat rows before publishing.';
+    end if;
+    if exists (
+      select 1 from jsonb_array_elements(reviewed.game_data -> 'players') player
+      where player ->> 'school_id' is distinct from actor.school_id
+        or nullif(btrim(player ->> 'name'), '') is null
+        or jsonb_typeof(player -> 'stats') is distinct from 'object'
+        or player -> 'stats' = '{}'::jsonb
+    ) then
+      raise exception 'School approval can publish only named athletes with stats assigned to this school.';
+    end if;
+    if reviewed.home_score is not null and reviewed.away_score is not null
+       and actor.school_id is distinct from reviewed.home_team_id
+       and actor.school_id is distinct from reviewed.away_team_id then
+      raise exception 'The approved school must be a team in the submitted game.';
+    end if;
+    select full_name into canonical_school_name from public.schools where id = actor.school_id;
+    if canonical_school_name is null then raise exception 'The school could not be verified.'; end if;
+    reviewed.game_data := jsonb_set(reviewed.game_data, '{players}', (
+      select jsonb_agg(player || jsonb_build_object('school_name', canonical_school_name) order by ordinal)
+      from jsonb_array_elements(reviewed.game_data -> 'players') with ordinality as rows(player, ordinal)
+    ));
+  end if;
+
+  update public.game_submissions
+     set school_review_decision = decision, school_review_by = actor.id, school_review_at = now(),
+         school_review_note = nullif(left(btrim(review_note), 500), ''), game_data = reviewed.game_data
+   where id = reviewed.id;
+
+  if decision = 'returned' then return 'returned'; end if;
+  if reviewed.game_data ? 'school_evidence_path' then return 'evidence_verified'; end if;
+
+  perform public.approve_game_submission(reviewed.id);
+  return 'published';
 end;
 $$;
 
