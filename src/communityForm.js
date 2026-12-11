@@ -27,6 +27,25 @@ if (previewHost) {
   }
 }
 
+if (!previewHost) {
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  fetch("/.netlify/functions/community-intake?availability=1", { signal: AbortSignal.timeout(6000) })
+    .then(response => {
+      if (!response.ok) throw new Error("Intake unavailable");
+      button.disabled = false;
+    })
+    .catch(() => {
+      form.hidden = true;
+      mode.hidden = false;
+      mode.textContent = "Online intake is temporarily unavailable. ";
+      const link = document.createElement("a");
+      link.href = "mailto:danielrfava@gmail.com?subject=NPDS%20records%20and%20submissions";
+      link.textContent = "Email NPDS";
+      mode.append(link);
+    });
+}
+
 for (const link of document.querySelectorAll("[data-sample-inbox]")) link.hidden = !previewHost;
 if (demo) {
   for (const link of document.querySelectorAll("#contactLink, #athleteSubmissionLink")) {

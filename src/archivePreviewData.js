@@ -1,7 +1,7 @@
 // Team-only ISD season reviewed against the eight source box scores.
-// Present in deploy previews until this season has a public approval path.
-const isPreview = /^(localhost|127\.0\.0\.1|deploy-preview-\d+--[a-z0-9-]+\.netlify\.app)$/.test(location.hostname);
-export const ISD_PREVIEW = isPreview ? {
+// This verified team summary is published alongside the school archive.
+const hasArchive = /^(localhost|127\.0\.0\.1|(?:www\.)?nationalprepdeafsports\.com|deploy-preview-\d+--[a-z0-9-]+\.netlify\.app)$/.test(location.hostname);
+export const ISD_PREVIEW = hasArchive ? {
   "school": {
     "id": "isd",
     "full_name": "Indiana School for the Deaf",

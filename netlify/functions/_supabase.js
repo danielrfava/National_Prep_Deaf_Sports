@@ -232,6 +232,7 @@ function respond(statusCode, payload) {
 module.exports = {
   ISOLATED_PILOT,
   SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
   getSchoolAdminState,
   getSchoolAccessRequest,
   getUserFromAccessToken,

@@ -51,3 +51,5 @@
   gap: .55rem;
 }
 .community-decision input[type=checkbox] { width: 1.15rem; min-height: auto; }
+
+.community-form[hidden] { display: none; }

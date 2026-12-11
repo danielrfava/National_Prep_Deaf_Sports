@@ -116,7 +116,7 @@ function render() {
     return;
   }
   status.textContent = sport.id === "football"
-    ? "ISD preview · verified results for one school."
+    ? "Verified results for Indiana School for the Deaf."
     : `${rows.length} ${rows.length === 1 ? "team" : "teams"} with published records.`;
   const football = sport.id === "football";
   standings.innerHTML = `<div class="archive-table-scroll"><table class="archive-table">

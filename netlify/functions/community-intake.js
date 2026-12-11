@@ -1,6 +1,6 @@
 const attachmentModule = () => import("../../src/communityAttachment.mjs");
 const { createHmac } = require("node:crypto");
-const { ISOLATED_PILOT, SUPABASE_URL, getUserFromAccessToken, getUserProfile, respond } = require("./_supabase.js");
+const { ISOLATED_PILOT, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, getUserFromAccessToken, getUserProfile, respond } = require("./_supabase.js");
 
 const previewUrl = process.env.NPDS_COMMUNITY_SUPABASE_URL;
 const previewKey = process.env.NPDS_COMMUNITY_SERVICE_ROLE_KEY;
@@ -78,7 +78,14 @@ function validatePayload(kind, data, attachment) {
   };
 }
 
-function getConfig() {
+function getConfig(event) {
+  const platformUrl = event.rawUrl || "";
+  const requestHost = /^https:\/\/(www\.nationalprepdeafsports\.com|nationalprepdeafsports\.com)(?:[/?]|$)/i.test(platformUrl);
+  if (requestHost && !ISOLATED_PILOT &&
+      (!process.env.CONTEXT || process.env.CONTEXT === "production") &&
+      SUPABASE_URL === "https://qsxbtgkezugiaovkxrup.supabase.co" && SUPABASE_SERVICE_ROLE_KEY) {
+    return { base: SUPABASE_URL, key: SUPABASE_SERVICE_ROLE_KEY };
+  }
   // The pilot's app, admin auth, and community intake share the test project.
   // Netlify scopes these server settings to Deploy Previews only.
   if (ISOLATED_PILOT) {
@@ -108,7 +115,7 @@ async function store(config, path, { method = "GET", body, prefer } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 429) throw httpError(429, "Please wait before sending another submission.");
-  if (!response.ok) throw httpError(503, "The preview inbox is temporarily unavailable.");
+  if (!response.ok) throw httpError(503, "The inbox is temporarily unavailable.");
   return response.json();
 }
 
@@ -215,8 +222,16 @@ async function review(event, config, body) {
 }
 
 exports.handler = async event => {
-  const config = getConfig();
-  if (!config) return respond(503, { message: "Live preview intake is not connected. Use sample mode." });
+  const config = getConfig(event);
+  if (!config) return respond(503, { message: "Online intake is temporarily unavailable." });
+  if (event.httpMethod === "GET" && event.queryStringParameters?.availability === "1") {
+    try {
+      await store(config, "community_intake?select=id&limit=0");
+      return respond(200, { available: true });
+    } catch {
+      return respond(503, { available: false });
+    }
+  }
   if (!["POST", "GET", "PATCH"].includes(event.httpMethod)) return respond(405, { message: "Method not allowed." });
   const bodyLimit = event.httpMethod === "POST" ? 4 * 1024 * 1024 + 24_000 : 12_000;
   if (event.body?.length > bodyLimit) return respond(413, { message: "The submission is too long. Attachments can be up to 3 MB." });
@@ -226,6 +241,6 @@ exports.handler = async event => {
     return await (event.httpMethod === "POST" ? receive(event, config, body) : review(event, config, body));
   } catch (error) {
     if (error instanceof SyntaxError) return respond(400, { message: "Check the form and try again." });
-    return respond(error.status || 503, { message: error.status ? error.message : "The preview inbox is temporarily unavailable." });
+    return respond(error.status || 503, { message: error.status ? error.message : "The inbox is temporarily unavailable." });
   }
 };

@@ -107,7 +107,7 @@ function renderEntry(item, all, demo) {
       <label>${athlete ? "Review note or correction request" : "Internal note"}
         <textarea name="note" rows="2" maxlength="1500">${escapeHtml(item.review_note || "")}</textarea></label>
       ${athlete
-        ? '<p>Approval records your decision. This preview publishes no athlete stats.</p>'
+        ? '<p>Approval records your review. Publishing athlete stats is a separate step.</p>'
         : '<label>Reply draft<textarea name="reply" rows="3" maxlength="1500"></textarea></label>'}
       ${attachment ? `<label><input type="checkbox" name="attachmentVerified"${item.attachment_verified ? " checked" : ""} /> I reviewed the original file</label>` : ""}
       <button type="submit" class="community-action">${athlete ? "Save review decision" : "Save inbox update"}</button>

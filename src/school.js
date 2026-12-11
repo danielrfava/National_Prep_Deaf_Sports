@@ -102,7 +102,7 @@ if (!school) {
       contribution.hidden = true;
       status.classList.remove("archive-missing");
       const isPreview = record === ISD_PREVIEW?.record;
-      status.textContent = isPreview ? "Fall 2026 · verified 8-Man football preview" : displayArchiveSeason(record.season);
+      status.textContent = isPreview ? "Fall 2026 · verified 8-Man football results" : displayArchiveSeason(record.season);
       research.href = researchHref({ school: school.id, sport: archiveSportForRecord(record),
         tab: record.sport_variant || archiveTeamForRecord(record) });
       const ties = Number(record.public_ties || 0);
