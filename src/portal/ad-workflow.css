@@ -1,0 +1,21 @@
+.portal-identity { display: grid; text-align: right; min-width: 0; gap: .15rem; font-size: .85rem; }
+.portal-identity[hidden] { display: none; }
+.portal-identity small { color: var(--npds-muted, #a6b7c9); }
+.portal-workflow-form { display: grid; gap: .75rem; }
+.portal-workflow-form label { display: grid; gap: .3rem; font-weight: 600; }
+.portal-workflow-form :is(input, select, textarea) { width: 100%; padding: .55rem; min-height: 44px; font: inherit; }
+.portal-workflow-form button { justify-self: start; min-height: 44px; }
+.portal-workflow-form [role="status"] { margin: 0; }
+.portal-workflow-review details { padding-block: .6rem; border-bottom: 1px solid var(--npds-border, #354559); }
+.portal-workflow-review summary { cursor: pointer; padding: .4rem 0; }
+.portal-workflow-review pre { max-height: 17rem; overflow: auto; white-space: pre-wrap; }
+.portal-example-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: 1.1rem; margin: 1rem 0; }
+.portal-example-grid aside { border-left: 1px solid var(--npds-border, #354559); padding-inline-start: 1rem; }
+.portal-example-grid pre { white-space: pre-wrap; font-size: .85rem; }
+@media (max-width: 640px) {
+  .portal-identity { font-size: .75rem; }
+  .portal-example-grid { grid-template-columns: minmax(0, 1fr); }
+  .portal-example-grid aside { border-left: 0; padding-inline-start: 0; }
+}
+.portal-workflow-form input[type="checkbox"] { width: auto; min-height: 0; justify-self: start; }
+.portal-workflow-review a { margin-inline-start: .7rem; }

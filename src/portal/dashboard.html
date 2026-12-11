@@ -106,6 +106,7 @@
     @media (max-width: 1080px) { .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .grid{grid-template-columns:1fr;} }
     @media (max-width: 760px) { .shell{margin-top:10px;padding:0 10px;} .kpis{grid-template-columns:repeat(2,minmax(0,1fr));} .staff-row{grid-template-columns:1fr;} .staff-actions{justify-content:flex-start;} .staff-menu-panel{left:0;right:auto;} .limited-grid{grid-template-columns:1fr;} }
   </style>
+  <link rel="stylesheet" href="./ad-workflow.css" />
 </head>
 <body>
   <header class="topbar">
@@ -121,6 +122,7 @@
         <a class="nav-link" href="submit-game.html">Submit Stats</a>
         <a class="nav-link" href="../stats.html">Public Records</a>
       </nav>
+      <span class="portal-identity" data-portal-identity hidden></span>
       <button id="logoutBtn" class="logout" type="button">Logout</button>
     </div>
   </header>
@@ -165,6 +167,30 @@
           <div class="body">
             <ul id="insights" class="insights"><li>Loading insights...</li></ul>
           </div>
+        </section>
+
+        <section id="contributorInvite" class="panel" hidden>
+          <details>
+            <summary class="head"><strong>Invite a contributor</strong></summary>
+            <div class="body">
+              <form class="portal-workflow-form">
+                <label>Full name <input name="name" autocomplete="off" maxlength="120" required /></label>
+                <label>Email <input type="email" name="email" maxlength="254" required /></label>
+                <label>Role <select name="role" required>
+                  <option value="">Choose a role</option>
+                  <option value="assistant_ad">Assistant AD</option><option value="coach">Coach</option>
+                  <option value="stats_staff">Stats Staff</option><option value="volunteer">Volunteer</option>
+                  <option value="school_staff">School Staff</option>
+                </select></label>
+                <button class="quick-btn" type="submit">Send invitation</button>
+                <p role="status"></p>
+              </form>
+            </div>
+          </details>
+        </section>
+        <section id="schoolSubmissionReview" class="panel portal-workflow-review" hidden>
+          <div class="head"><h2>School Submission Review</h2><p>Check and approve contributor uploads and your own uploads. Photos stay as evidence until the stats are entered.</p></div>
+          <div class="body"><p role="status"></p><div data-results></div></div>
         </section>
 
         <section id="pendingAccessPanel" class="panel" hidden>

@@ -1,3 +1,5 @@
+import { bindContributorInvitation, bindSchoolReview, schoolReviewEnabled } from "./schoolSubmissionReview.js";
+import { showPortalIdentity } from "./portalIdentity.js";
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
@@ -111,6 +113,7 @@ async function init() {
   }
 
   currentUser = profile;
+  showPortalIdentity(profile);
   elements.schoolChip.textContent = profile.school_name || profile.school_id || "Your School";
   if (elements.schoolDataLink) {
     elements.schoolDataLink.href = buildSchoolDataHref();
@@ -134,6 +137,8 @@ async function init() {
   elements.pendingAccessList?.addEventListener("click", handlePendingAccessActionClick);
   elements.staffList?.addEventListener("click", handleStaffActionClick);
 
+  bindContributorInvitation(profile);
+  bindSchoolReview(profile);
   await loadData();
 }
 
@@ -273,18 +278,16 @@ async function loadData() {
 }
 
 async function fetchSubmissions() {
+  const reviewColumns = await schoolReviewEnabled() ? ", school_review_required, school_review_decision, school_review_note" : "";
   const { data, error } = await supabase
     .from("game_submissions")
     .select(
-      "id, created_at, reviewed_at, status, sport, gender, game_date, home_team_id, away_team_id, home_score, away_score, rejection_reason, submission_method, game_data, submitted_by, user_profiles!submitted_by(full_name, email)"
+      `id, created_at, reviewed_at, status, sport, gender, game_date, home_team_id, away_team_id, home_score, away_score, rejection_reason, submission_method, game_data, submitted_by, user_profiles!submitted_by(full_name, email)${reviewColumns}`
     )
     .eq("submitter_school_id", currentUser.school_id)
     .order("created_at", { ascending: false });
 
-  if (error) {
-    throw error;
-  }
-
+  if (error) throw error;
   return data || [];
 }
 
@@ -644,8 +647,11 @@ function renderSubmission(submission) {
   const detail = hasScore
     ? `<strong>Score:</strong> ${escapeHtml(String(homeScore))} - ${escapeHtml(String(awayScore))}`
     : `<strong>Scope:</strong> ${escapeHtml(scopeLabel)}`;
-  const rejection = submission.rejection_reason
-    ? ` | <span class="danger"><strong>Reason:</strong> ${escapeHtml(submission.rejection_reason)}</span>`
+  const reviewLabel = !submission.school_review_required ? "" : submission.school_review_decision === "approved"
+    ? "AD reviewed" : submission.school_review_decision === "returned" ? "Returned by AD" : "Waiting for AD review";
+  const rejectionReason = submission.rejection_reason || submission.school_review_note;
+  const rejection = rejectionReason
+    ? ` | <span class="danger"><strong>Reason:</strong> ${escapeHtml(rejectionReason)}</span>`
     : "";
 
   return `<article class="row">
@@ -659,6 +665,7 @@ function renderSubmission(submission) {
       <span class="pill">Method: ${escapeHtml(method)}</span>
       <span class="pill">Type: ${escapeHtml(scopeLabel)}</span>
       <span class="pill">Submitter: ${escapeHtml(submitterName)}</span>
+      ${reviewLabel ? `<span class="pill">${reviewLabel}</span>` : ""}
     </div>
     ${route ? `<span class="route">Route: ${escapeHtml(route)}</span>` : ""}
     <p class="detail">${detail}${rejection}</p>

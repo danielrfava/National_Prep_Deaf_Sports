@@ -19,7 +19,7 @@ const sportFilter = document.querySelector("#sportFilter");
 const seasonFilter = document.querySelector("#seasonFilter");
 const footballFormatFilter = document.querySelector("#footballFormatFilter");
 const footballFormatFilterField = document.querySelector("#footballFormatFilterField");
-const statsViewFilter = document.querySelector("#statsViewFilter");
+let statsView = "season";
 const applyFiltersBtn = document.querySelector("#applyFiltersBtn");
 
 let activeRequest = 0;
@@ -189,7 +189,6 @@ async function runSearch({ force = false } = {}) {
       return;
     }
 
-    const statsView = statsViewFilter ? statsViewFilter.value : "season";
     const renderSummary = renderRecords(recordsContainer, statsView, filters, records);
 
     if (!renderSummary?.renderedCount) {
@@ -460,14 +459,13 @@ if (footballFormatFilter) {
   footballFormatFilter.addEventListener("change", onFiltersChanged);
 }
 
-if (statsViewFilter) {
-  statsViewFilter.addEventListener("change", () => {
-    if (hasAppliedFilters) {
-      runSearch({ force: true });
-      return;
-    }
-
-    onFiltersChanged();
+const statsViewButtons = [...document.querySelectorAll("[data-stats-view]")];
+for (const button of statsViewButtons) {
+  button.addEventListener("click", () => {
+    statsView = button.dataset.statsView;
+    statsViewButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    if (hasAppliedFilters) runSearch({ force: true });
+    else onFiltersChanged();
   });
 }
 

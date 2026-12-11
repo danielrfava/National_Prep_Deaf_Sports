@@ -1,3 +1,5 @@
+import { extractAthleteNameCandidates } from "../services/publicEntityService.js";
+import { escapeHtml } from "../archiveUi.js";
 import { footballFormatLabel, isFootballSportValue, normalizeFootballFormat } from "../footballFormat.js";
 import { completeFootballStatRow, footballCareerStat, normalizeFootballStatRow } from "../footballStats.js";
 import { normalizePublicRecordRows } from "../publicRecordNormalizer.js";
@@ -45,13 +47,13 @@ const sportColumns = {
     { key: 'gp', label: 'GP', type: 'number', field: 'GP' },
     { key: 'k', label: 'K', type: 'number', field: 'K' },
     { key: 'kpg', label: 'K/G', type: 'number', field: 'K/G' },
-    { key: 'dig', label: 'DIG', type: 'number', field: 'DIG' },
+    { key: 'dig', label: 'Digs', type: 'number', field: 'DIG' },
     { key: 'dpg', label: 'D/G', type: 'number', field: 'D/G' },
     { key: 'ace', label: 'ACE', type: 'number', field: 'ACE' },
     { key: 'apg', label: 'A/G', type: 'number', field: 'A/G' },
     { key: 'blk', label: 'BLK', type: 'number', field: 'BLK' },
     { key: 'bpg', label: 'B/G', type: 'number', field: 'B/G' },
-    { key: 'ast', label: 'AST', type: 'number', field: 'AST' },
+    { key: 'ast', label: 'Assists', type: 'number', field: 'AST' },
     { key: 'aspg', label: 'AS/G', type: 'number', field: 'AS/G' }
   ],
   football_passing: [
@@ -539,6 +541,7 @@ const statAliases = {
   PTS: ['POINTS'],
   REB: ['REBOUNDS', 'TRB', 'TOTREB'],
   AST: ['ASSISTS'],
+  DIG: ['DIGS', 'D'],
   STL: ['STEALS'],
   BLK: ['BLOCKS'],
   COMP: ['COMPLETIONS'],
@@ -1279,13 +1282,16 @@ function renderTableRows(records, startIndex = 0, sportType = 'basketball', hide
   
   return records
     .map((record, index) => {
-const rawAthleteName = record.stat_row?.["Athlete Name"] || "Unknown";
-let athleteName = getAthleteDisplayLabel(record, rawAthleteName);
-const isActive = record.season === latestSeason;
-
-const isExtended =
-  currentStatsView === 'career-extended' &&
-  rawAthleteName.endsWith('*');
+      const rawAthleteName = String(record.stat_row?.["Athlete Name"] || "").trim();
+      const fullName = extractAthleteNameCandidates(record.stat_row)
+        .find(name => {
+          const tokens = name.split(/\s+/);
+          return [tokens[0], tokens.at(-1)].every(token => (token?.match(/\p{L}/gu)?.length || 0) > 1) && tokens.length > 1;
+        });
+      const isActive = record.season === latestSeason;
+      const isExtended = currentStatsView === "career-extended" && rawAthleteName.endsWith("*");
+      const displayName = fullName || rawAthleteName || "Unknown";
+      const athleteName = getAthleteDisplayLabel(record, isExtended && !displayName.endsWith("*") ? `${displayName}*` : displayName);
       const school = getSchoolAbbrev(record.school);
       const sport = buildSportDisplayLabel(record);
       const season = record.season || "";
@@ -1342,7 +1348,7 @@ const isExtended =
         <tr class="${isActive ? 'active-player' : ''}">
           <td class="rank-cell">${startIndex + index + 1}</td>
           <td class="athlete-name player-cell ${isExtended ? 'extended-player' : ''}">
-  ${athleteName}
+  ${escapeHtml(athleteName)}
 </td>
           ${hideSchool ? '' : `<td class="school-cell">${school}</td>`}
           ${hideSport ? '' : `<td class="sport-cell">${sport}</td>`}
