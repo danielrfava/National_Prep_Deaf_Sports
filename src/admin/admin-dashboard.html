@@ -403,7 +403,7 @@
 
     .admin-grid {
       display: grid;
-      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
       gap: 14px;
       align-items: start;
     }
@@ -807,6 +807,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../community.css" />
 </head>
 <body>
   <header class="topbar">
@@ -832,6 +833,7 @@
           <p>Approve real school staff carefully. Review publish output before anything reaches live records.</p>
         </div>
         <div class="pill-row">
+          <a class="btn btn-secondary" href="#communityInbox">Community inbox</a>
           <button id="refreshDashboardBtn" class="btn btn-secondary" type="button">Refresh Queue</button>
           <span id="adminIdentityChip" class="hero-chip">Loading admin...</span>
         </div>
@@ -860,7 +862,45 @@
       </div>
     </section>
 
+    <section class="admin-section" style="margin-bottom: 20px;">
+      <div class="section-body">
+        <details id="communityInbox">
+          <summary>Community inbox and athlete submissions</summary>
+          <p>Contact messages and individual contributions, including from mainstream schools.</p>
+          <p id="sampleInboxLink" hidden><a href="./community-preview.html">Try the sample inbox</a></p>
+          <div class="community-workspace" id="communityWorkspace"></div>
+        </details>
+      </div>
+    </section>
+
     <div class="admin-grid">
+      <section class="admin-section">
+        <div class="section-head">
+          <div>
+            <h2>Pending Submissions</h2>
+            <p>Review parsed stats for publication and verify original sources for the archive.</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <p id="previewReviewNote" class="community-preview" hidden>This preview reads the school queue. The sample inbox lets you test review decisions without changing live records.</p>
+          <div class="community-controls community-workspace">
+            <label>Find a submission<input id="submissionQuery" type="search" placeholder="School, sport, season, or athlete" /></label>
+            <label>Review filter<select id="submissionFilter">
+              <option value="">All pending</option>
+              <option value="ready">Ready for review</option>
+              <option value="blocked">Needs correction</option>
+              <option value="source">Archive sources</option>
+            </select></label>
+          </div>
+          <div id="submissionsContainer" class="review-stack">
+            <div class="empty-state">Loading submissions...</div>
+          </div>
+          <details id="archivedSources">
+            <summary>Recently archived sources</summary>
+            <div class="review-stack"></div>
+          </details>
+        </div>
+      </section>
       <section class="admin-section">
         <div class="section-head">
           <div>
@@ -875,23 +915,6 @@
         </div>
       </section>
 
-      <section class="admin-section">
-        <div class="section-head">
-          <div>
-            <h2>Pending Submissions</h2>
-            <p>Review parsed stats for publication and verify original sources for the archive.</p>
-          </div>
-        </div>
-        <div class="section-body">
-          <div id="submissionsContainer" class="review-stack">
-            <div class="empty-state">Loading submissions...</div>
-          </div>
-          <details id="archivedSources">
-            <summary>Recently archived sources</summary>
-            <div class="review-stack"></div>
-          </details>
-        </div>
-      </section>
     </div>
 
     <section class="admin-section" style="margin-top: 20px;">

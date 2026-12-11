@@ -1,0 +1,90 @@
+import { communityRequest, previewHost } from "./communityClient.js";
+
+const form = document.querySelector("[data-community-form]");
+const mode = document.querySelector("#communityMode");
+const status = document.querySelector("#communityStatus");
+const params = new URLSearchParams(location.search);
+const kind = form.dataset.communityForm;
+const demo = previewHost && params.get("sample") === "1";
+let requestId;
+let lastPayload;
+
+if (previewHost) {
+  mode.hidden = false;
+  mode.textContent = demo
+    ? "Sample mode. Use invented names and records. This browser keeps the sample entries."
+    : "Preview. Use sample mode to try the form without sending personal information.";
+  if (!demo) {
+    const url = new URL(location.href);
+    url.searchParams.set("sample", "1");
+    const link = document.createElement("a");
+    link.href = url;
+    link.textContent = " Open sample mode.";
+    mode.append(link);
+  }
+}
+
+for (const link of document.querySelectorAll("[data-sample-inbox]")) link.hidden = !previewHost;
+if (demo) {
+  for (const link of document.querySelectorAll("#contactLink, #athleteSubmissionLink")) {
+    const url = new URL(link.href);
+    url.searchParams.set("sample", "1");
+    link.href = url;
+  }
+}
+
+if (kind === "athlete") {
+  const syncSport = () => {
+    form.elements.sportDetail.required = form.elements.sport.value === "other";
+  };
+  form.elements.sport.addEventListener("change", syncSport);
+  form.addEventListener("reset", () => queueMicrotask(syncSport));
+}
+if (kind === "contact" && params.get("topic") === "correction") {
+  form.elements.topic.value = "correction";
+  const record = params.get("record");
+  if (record?.startsWith("https://") && record.length <= 1000) form.elements.sourceUrl.value = record;
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = form.querySelector("button[type=submit]");
+  if (button.disabled) return;
+  const payload = Object.fromEntries(new FormData(form));
+  if (kind === "athlete") {
+    const [start, end] = payload.season.split("-").map(Number);
+    if (start < 1800 || end !== start + 1) {
+      status.textContent = "Enter consecutive years, such as 2024-2025.";
+      status.dataset.error = "true";
+      form.elements.season.focus();
+      return;
+    }
+    if (!payload.sourceUrl.trim() && !payload.sourceNote.trim()) {
+      status.textContent = "Add a source link or citation.";
+      status.dataset.error = "true";
+      form.elements.sourceUrl.focus();
+      return;
+    }
+    payload.consent = form.elements.consent.checked;
+  }
+  const serialized = JSON.stringify(payload);
+  if (serialized !== lastPayload) requestId = crypto.randomUUID();
+  lastPayload = serialized;
+
+  status.dataset.error = "false";
+  status.textContent = "Sending…";
+  button.disabled = true;
+  try {
+    const result = await communityRequest({ method: "POST", body: { id: requestId, kind, payload }, demo });
+    status.textContent = demo
+      ? "Sample saved. Open the sample inbox to review it."
+      : `Received for review. Reference ${result.id.slice(0, 8).toUpperCase()}.`;
+    form.reset();
+    lastPayload = null;
+  } catch (error) {
+    status.dataset.error = "true";
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});

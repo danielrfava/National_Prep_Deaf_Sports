@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Submit an Athlete’s Stats | National Prep Deaf Sports</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./community.css" />
+</head>
+<body class="public-page">
+  <header data-public-nav></header>
+  <main class="community-page">
+    <h1>Submit an athlete’s stats</h1>
+    <p>Deaf athletes and alumni can contribute a season from a Deaf school or a mainstream school. A school account is optional. NPDS reviews each submission before publication.</p>
+    <p id="communityMode" class="community-preview" hidden></p>
+    <form class="community-form" data-community-form="athlete">
+      <div class="community-form-grid">
+        <label>Athlete’s name<input name="athlete" maxlength="120" required /></label>
+        <label>School played for<input name="school" maxlength="150" required /></label>
+        <label>School type<select name="schoolType" required>
+          <option value="">Select school type</option>
+          <option value="deaf-school">Deaf school</option>
+          <option value="mainstream">Mainstream school</option>
+          <option value="other">Other school program</option>
+        </select></label>
+        <label>School year<input name="season" pattern="[0-9]{4}-[0-9]{4}" maxlength="9" placeholder="2024-2025" required /></label>
+        <label>Sport<select name="sport" required>
+          <option value="">Select sport</option>
+          <option value="baseball">Baseball</option><option value="basketball">Basketball</option>
+          <option value="football">Football</option><option value="soccer">Soccer</option>
+          <option value="softball">Softball</option><option value="track-field">Track &amp; Field</option>
+          <option value="volleyball">Volleyball</option><option value="wrestling">Wrestling</option>
+          <option value="other">Other sport</option>
+        </select></label>
+        <label>Team or event, if known<input name="sportDetail" maxlength="75" placeholder="Girls varsity or 8-Man football" /></label>
+        <label>Grade and level, if known<input name="grade" maxlength="25" placeholder="8th grade, varsity" /></label>
+      </div>
+      <label>Stats for this season<textarea name="stats" rows="5" maxlength="1800" placeholder="One stat per line, such as Passing yards 642 or Assists 125" required></textarea></label>
+      <p>Include a source link or a citation. Please leave out medical records, birth dates, and home addresses.</p>
+      <label>Public source link<input name="sourceUrl" type="url" maxlength="1000" placeholder="https://" /></label>
+      <label>Source citation<textarea name="sourceNote" rows="2" maxlength="450" placeholder="Publication name, date, and page, if available"></textarea></label>
+      <div class="community-form-grid">
+        <label>Your name<input name="name" autocomplete="name" maxlength="100" required /></label>
+        <label>Email for follow-up<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+      </div>
+      <label><input type="checkbox" name="consent" required /> I agree that NPDS may review the record and contact me about it.</label>
+      <label class="community-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <button type="submit">Send stats for review</button>
+      <p class="community-status" id="communityStatus" role="status"></p>
+    </form>
+    <p><a id="contactLink" href="./contact.html">Contact NPDS</a> · <a href="./admin/community-preview.html" data-sample-inbox hidden>Open the sample admin inbox</a></p>
+  </main>
+  <footer data-public-footer></footer>
+  <script type="module" src="./trustPages.js"></script>
+  <script type="module" src="./communityForm.js"></script>
+</body>
+</html>

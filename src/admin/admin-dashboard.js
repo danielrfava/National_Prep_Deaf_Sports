@@ -1,3 +1,5 @@
+import { mountCommunityInbox } from "./communityInbox.js";
+import { hostedPreview, previewHost } from "../communityClient.js";
 import { downloadEvidence } from "../portal/archiveEvidence.js";
 import { supabase } from "../supabaseClient.js";
 import { runBaseballSoftballAudit } from "./baseballSoftballAudit.js";
@@ -32,6 +34,11 @@ let pendingUsers = [];
 let pendingSubmissions = [];
 let archivedSources = [];
 const archiveList = document.querySelector("#archivedSources");
+const submissionQuery = document.querySelector("#submissionQuery");
+const submissionFilter = document.querySelector("#submissionFilter");
+const communityInbox = document.querySelector("#communityInbox");
+let reviewModels = [];
+let queueMatches = new Map();
 const submissionsSelect = "id, created_at, game_date, sport, gender, location, home_team_id, away_team_id, home_score, away_score, submission_method, status, original_data, submitted_by, submitter_school_id, game_data, user_profiles!submitted_by(full_name, school_name, email)";
 let rejectContext = null;
 let isDashboardLoading = false;
@@ -81,6 +88,22 @@ async function init() {
   }
 
   bindEvents();
+  document.querySelector("#sampleInboxLink").hidden = !previewHost;
+  document.querySelector("#previewReviewNote").hidden = !hostedPreview;
+  function initializeCommunityInbox() {
+    if (!communityInbox.open) return;
+    communityInbox.removeEventListener("toggle", initializeCommunityInbox);
+    mountCommunityInbox(document.querySelector("#communityWorkspace"), {
+      async getToken() {
+        const { data, error } = await supabase.auth.getSession();
+        if (error || !data.session) throw new Error("Sign in again to continue.");
+        return data.session.access_token;
+      },
+    });
+  }
+  communityInbox.addEventListener("toggle", initializeCommunityInbox);
+  document.querySelector('a[href="#communityInbox"]').addEventListener("click", () => { communityInbox.open = true; });
+  if (location.hash === "#communityInbox") communityInbox.open = true;
   await loadDashboard();
 }
 
@@ -91,6 +114,8 @@ function bindEvents() {
   });
   elements.pendingUsersContainer?.addEventListener("click", handlePendingUsersClick);
   elements.submissionsContainer?.addEventListener("click", handleSubmissionActionsClick);
+  submissionQuery.addEventListener("input", renderPendingSubmissions);
+  submissionFilter.addEventListener("change", renderPendingSubmissions);
   archiveList.addEventListener("toggle", () => { if (archiveList.open) loadArchivedSources(); });
   archiveList.addEventListener("click", handleSubmissionActionsClick);
   elements.rejectForm?.addEventListener("submit", handleReject);
@@ -140,9 +165,13 @@ async function loadDashboard() {
 
     if (submissionsResult.status === "fulfilled") {
       pendingSubmissions = submissionsResult.value;
+      reviewModels = pendingSubmissions.map(submission => ({ submission, model: buildSubmissionReviewModel(submission) }));
+      queueMatches = findQueueMatches(reviewModels);
       renderPendingSubmissions();
     } else {
       pendingSubmissions = [];
+      reviewModels = [];
+      queueMatches = new Map();
       console.error("Pending submissions load failed:", submissionsResult.reason);
       renderPanelError(
         elements.submissionsContainer,
@@ -721,25 +750,58 @@ function buildPendingUserReviewModel(user, roleOverride = "") {
   };
 }
 
+function findQueueMatches(reviews) {
+  const index = new Map();
+  const alerts = new Map();
+  for (const { submission, model } of reviews) {
+    for (const player of model.players) {
+      const year = String(player.meta?.season || (model.seasons.length === 1 ? model.seasons[0] : ""));
+      const school = player.school_id || player.school_name || submission.submitter_school_id;
+      if (!player.name || !school || !year) continue;
+      const game = submission.game_data?.game || {};
+      const gameScope = ["text_boxscore", "game_boxscore"].includes(model.type);
+      const matchup = gameScope && submission.game_date
+        ? [submission.game_date, game.home_team?.name, game.away_team?.name].join("|")
+        : gameScope ? submission.id : "season";
+      const key = [player.name, school, year, submission.sport, submission.gender, submission.game_data?.football_format, matchup]
+        .map(value => String(value || "").toLowerCase().trim()).join("|");
+      const signature = JSON.stringify(Object.entries(player.stats || {}).sort(([left], [right]) => left.localeCompare(right)));
+      const previous = index.get(key);
+      if (!previous) {
+        index.set(key, { id: submission.id, signature });
+        continue;
+      }
+      const label = previous.signature === signature ? "same totals in queue" : "different totals in queue";
+      const warning = `${player.name} · ${year} · ${label}`;
+      for (const id of new Set([submission.id, previous.id])) {
+        if (!alerts.has(id)) alerts.set(id, new Set());
+        alerts.get(id).add(warning);
+      }
+    }
+  }
+  return alerts;
+}
+
 function renderPendingSubmissions() {
-  if (!pendingSubmissions.length) {
-    elements.submissionsContainer.innerHTML =
-      '<div class="empty-state">No pending submissions to review.</div>';
+  const query = submissionQuery.value.trim().toLowerCase();
+  const filter = submissionFilter.value;
+  const filtered = reviewModels.filter(({ model }) => {
+    const type = model.type === "pdf_review" ? "source" : model.canApprove ? "ready" : "blocked";
+    return (!filter || type === filter) &&
+      [model.title, model.schoolLabel, model.seasonsLabel, ...model.players.map(player => player.name)]
+        .some(value => String(value || "").toLowerCase().includes(query));
+  });
+  if (!filtered.length) {
+    elements.submissionsContainer.innerHTML = '<div class="empty-state">No pending submissions match.</div>';
     return;
   }
 
-  const archive = pendingSubmissions.filter(submission => buildSubmissionReviewModel(submission).type === "pdf_review");
-  const structured = pendingSubmissions.filter(submission => !archive.includes(submission));
-  elements.submissionsContainer.innerHTML = [
-    ["Stats for publication review", structured],
-    ["Archive sources for transcription", archive],
-  ].filter(([, rows]) => rows.length).map(([title, rows]) =>
-    `<h3>${title}</h3>${rows.map(renderSubmissionCard).join("")}`
+  elements.submissionsContainer.innerHTML = filtered.map(({ submission, model }) =>
+    renderSubmissionCard(submission, model)
   ).join("");
 }
 
-function renderSubmissionCard(submission) {
-  const model = buildSubmissionReviewModel(submission);
+function renderSubmissionCard(submission, model = buildSubmissionReviewModel(submission)) {
   const submitter = submission.user_profiles || {};
   const evidence = model.type === "pdf_review";
   const archived = submission.status === "archived";
@@ -773,6 +835,7 @@ function renderSubmissionCard(submission) {
 
     <div class="issue-stack">
       ${renderIssueBox("Approval blocked", model.blockingReasons, "danger")}
+      ${renderIssueBox("Possible overlaps", Array.from(queueMatches.get(submission.id) || []).slice(0, 10), "warn")}
       ${renderIssueBox("Review warnings", model.warningItems, "warn")}
       ${renderIssueBox(
         "Preview ready",
@@ -783,26 +846,20 @@ function renderSubmissionCard(submission) {
       )}
     </div>`}
 
-    <div class="preview-block">
-      <p class="section-kicker">${evidence ? "Original source" : "Submission Preview"}</p>
-      ${evidence ? "" : '<p class="review-note">Parsed rows preview</p>'}
+    <details class="preview-block"${evidence ? " open" : ""}>
+      <summary>${evidence ? "Original source" : "Review parsed rows and publish output"}</summary>
       ${renderSubmissionPreview(model)}
-    </div>
-
-    ${evidence ? "" : `<div class="preview-block">
-      <p class="section-kicker">Publish Output</p>
-      <p class="review-note">What approval will attempt to write to live records.</p>
-      ${renderPublishOutput(model)}
-    </div>`}
+      ${evidence ? "" : renderPublishOutput(model)}
+    </details>
 
     <div class="action-buttons">
       ${evidence ? (model.evidencePath ? `<button class="btn btn-approve" type="button" data-action="download-evidence">Download original</button>
-        ${archived ? "" : '<button class="btn" type="button" data-action="archive-evidence">Mark source archived</button>'}` : "") : `<button class="btn btn-approve" type="button" data-action="approve-submission" ${
-        model.canApprove ? "" : "disabled"
+        ${archived || hostedPreview ? "" : '<button class="btn" type="button" data-action="archive-evidence">Mark source archived</button>'}` : "") : `<button class="btn btn-approve" type="button" data-action="approve-submission" ${
+        model.canApprove && !hostedPreview ? "" : "disabled"
       }>
-        ${model.canApprove ? "Approve and Publish" : "Review Only"}
+        ${hostedPreview ? "Preview only" : model.canApprove ? "Approve and Publish" : "Review Only"}
       </button>`}
-      ${archived ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return to school</button>'}
+      ${archived || hostedPreview ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return for correction</button>'}
     </div>
   </article>`;
 }
@@ -1637,6 +1694,8 @@ async function handleSubmissionActionsClick(event) {
     return;
   }
 
+  if (hostedPreview && button.dataset.action !== "download-evidence") return;
+
   if (["download-evidence", "archive-evidence"].includes(button.dataset.action)) {
     const submission = [...pendingSubmissions, ...archivedSources].find(item => item.id === submissionId);
     if (!submission || buildSubmissionReviewModel(submission).type !== "pdf_review") return;
@@ -1679,8 +1738,8 @@ async function handleSubmissionActionsClick(event) {
     openRejectModal({
       id: submissionId,
       type: "submission",
-      title: "Reject Submission",
-      copy: "Add a short note so the school knows what needs to be fixed before resubmitting.",
+      title: "Return for correction",
+      copy: "Explain what needs to be corrected. The school can see your note and resubmit.",
     });
   }
 }
