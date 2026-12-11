@@ -1,4 +1,5 @@
 import { supabase } from "../supabaseClient.js";
+import { mountAdminSchoolDirectory } from "./school-directory.js";
 import { runBaseballSoftballAudit } from "./baseballSoftballAudit.js";
 import { runBasketballAudit } from "./basketballAudit.js";
 import {
@@ -72,6 +73,9 @@ async function init() {
   }
 
   currentUser = profile;
+  if (!profile.archived_at && !["archived", "rejected"].includes(profile.status)) {
+    mountAdminSchoolDirectory(document.querySelector("#adminSchoolDirectory"));
+  }
   if (elements.adminIdentityChip) {
     elements.adminIdentityChip.textContent = profile.full_name || profile.email || "Admin";
   }
