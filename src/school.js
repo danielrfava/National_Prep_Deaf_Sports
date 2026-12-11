@@ -1,3 +1,7 @@
+import { mountSchoolLeaderboard } from "./schoolLeaderboard.js";
+import { fetchSportsRecords } from "./services/sportsService.js";
+import { normalizeFootballFormat } from "./footballFormat.js";
+import { resolveSportContext } from "./sportContext.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { SPORTS, researchHref } from "./archiveCatalog.js";
 import { displayArchiveSeason, escapeHtml, sourceLink } from "./archiveUi.js";
@@ -9,7 +13,7 @@ mountPublicTopNav({ active: "schools" });
 const params = new URLSearchParams(location.search);
 const title = document.querySelector("#schoolTitle");
 const details = document.querySelector("#schoolDetails");
-const tabs = document.querySelector("#schoolSports");
+const sportSelect = document.querySelector("#schoolSports");
 const seasonSelect = document.querySelector("#schoolSeason");
 const status = document.querySelector("#schoolStatus");
 const recordHost = document.querySelector("#schoolRecord");
@@ -54,57 +58,95 @@ if (!school) {
   ].filter(Boolean).join(" · ");
   renderSchoolIdentity(school);
   research.href = researchHref({ school: school.id });
-  const data = await getSchoolSeasons(school).catch(() => preview ? [ISD_PREVIEW.record] : null);
-  if (!data?.length) {
-    if (data) {
-      showMissingRecord("No verified team-season records are available yet.");
-    } else {
-      status.textContent = "Team-season records are temporarily unavailable.";
-    }
-  } else {
-    const sports = [...new Set(data.map(row => row.sport))].sort();
-    const selected = sports.includes(requestedSport) ? requestedSport : sports[0];
-    let revision = 0;
-    tabs.hidden = false;
-    tabs.innerHTML = sports.map(value => {
-      const matching = data.find(row => row.sport === value);
-      const base = SPORTS.find(sport => sport.id === archiveSportForRecord(matching))?.label || value;
-      const category = archiveTeamForRecord(matching);
-      const label = category ? `${category === "girls" ? "Girls" : "Boys"} ${base}` : base;
-      const href = new URL(location.href);
-      href.searchParams.set("sport", value);
-      href.searchParams.delete("season");
-      return `<a href="${escapeHtml(href.href)}"${selected === value ? ' aria-current="page"' : ""}>${escapeHtml(label)}</a>`;
-    }).join("");
-    seasonSelect.addEventListener("change", render);
+  const [teams, players] = await Promise.allSettled([
+    getSchoolSeasons(school),
+    fetchSportsRecords("", { schoolId: school.id }),
+  ]);
+  const teamRows = teams.status === "fulfilled" ? teams.value : preview ? [ISD_PREVIEW.record] : [];
+  const playerRows = players.status === "fulfilled" ? players.value : [];
+  const competitions = new Map();
 
-    const records = new Map(data.filter(row => row.sport === selected).map(row => [row.season, row]));
-    const seasonKeys = selectableSchoolSeasons(records);
-    seasonSelect.replaceChildren(...seasonKeys.map(season => new Option(
-      `${displayArchiveSeason(season)}${records.has(season) ? "" : " · records needed"}`, season
-    )));
-    if (seasonKeys.includes(params.get("season"))) seasonSelect.value = params.get("season");
-    seasonSelect.disabled = false;
-    await render();
+  function group(row) {
+    const context = resolveSportContext(row.sport, row.gender);
+    const sport = archiveSportForRecord(row) || context.sportKey;
+    if (!sport || row.competition_level === "junior_varsity" || row.competition_level === "sub_varsity" || !context.isVarsity) return null;
+    const gender = sport === "football" ? "" : context.genderKey || archiveTeamForRecord(row);
+    const format = sport === "football" ? normalizeFootballFormat(row.sport_variant) : "";
+    const key = [sport, gender, format].filter(Boolean).join(":");
+    if (!competitions.has(key)) {
+      const sportLabel = SPORTS.find(entry => entry.id === sport)?.label || context.sportLabel || sport;
+      const formats = { "8-man": "8 on 8", "6-man": "6 on 6", "11-man": "11 on 11 (archive)", unknown: "format unverified" };
+      const label = sport === "football" ? `Football · ${formats[format]}` :
+        `${gender ? (gender === "girls" ? "Girls " : "Boys ") : ""}${sportLabel}`;
+      competitions.set(key, { sport, gender, format, label, teams: new Map(), players: [], aliases: new Set() });
+    }
+    const competition = competitions.get(key);
+    competition.aliases.add(row.sport);
+    return competition;
+  }
+
+  for (const row of teamRows) group(row)?.teams.set(seasonKey(row.season), row);
+  for (const row of playerRows) group(row)?.players.push({ ...row, season: seasonKey(row.season) });
+
+  if (!competitions.size) {
+    showMissingRecord(teams.status === "rejected" && players.status === "rejected"
+      ? "School records are temporarily unavailable." : "No team or player records are on file yet.");
+    sportSelect.options[0].textContent = "No sports on file";
+  } else {
+    const updateLeaders = mountSchoolLeaderboard(school);
+    const ordered = [...competitions].sort(([, a], [, b]) => a.label.localeCompare(b.label, "en", { numeric: true }));
+    sportSelect.replaceChildren(...ordered.map(([value, item]) => new Option(item.label, value)));
+    const requestedFormat = params.get("football_format");
+    const requested = ordered.find(([key, item]) =>
+      key === requestedSport ||
+      ((item.aliases.has(requestedSport) || archiveNameKey(key) === archiveNameKey(requestedSport)) &&
+        (!requestedFormat || item.format === requestedFormat)));
+    const preferredFootball = requestedSport === "football" && !requestedFormat &&
+      ordered.find(([, item]) => item.format === "8-man");
+    sportSelect.value = (preferredFootball || requested || ordered[0])[0];
+    sportSelect.disabled = false;
+    document.querySelector("#schoolLeaderboard").hidden = false;
+    let revision = 0;
+    sportSelect.addEventListener("change", () => chooseSeason());
+    seasonSelect.addEventListener("change", render);
+    chooseSeason(seasonKey(params.get("season")));
+
+    function chooseSeason(initialSeason = "") {
+      const selection = competitions.get(sportSelect.value);
+      const seasonsWithData = new Set([...selection.teams.keys(), ...selection.players.map(row => row.season)].filter(Boolean));
+      const seasons = selectableSchoolSeasons(seasonsWithData);
+      seasonSelect.replaceChildren(...seasons.map(season => new Option(
+        `${displayArchiveSeason(season)}${seasonsWithData.has(season) ? "" : " · records needed"}`, season
+      )));
+      const latest = seasons.find(season => seasonsWithData.has(season));
+      seasonSelect.value = seasons.includes(initialSeason) ? initialSeason : latest || seasons[0];
+      seasonSelect.disabled = false;
+      render();
+    }
 
     async function render() {
+      const selection = competitions.get(sportSelect.value);
       const season = seasonSelect.value;
-      const record = records.get(season);
+      const record = selection.teams.get(season);
       const current = ++revision;
       const url = new URL(location.href);
-      url.searchParams.set("sport", selected);
+      url.searchParams.set("sport", sportSelect.value);
       url.searchParams.set("season", season);
+      if (selection.format) url.searchParams.set("football_format", selection.format);
+      else url.searchParams.delete("football_format");
       history.replaceState(null, "", url);
+      updateLeaders({ sport: selection.sport, season, rows: selection.players, unavailable: players.status === "rejected" });
+
+      const sport = selection.gender && selection.sport !== "football" ? `${selection.gender}-${selection.sport}` : selection.sport;
+      research.href = researchHref({ school: school.id, sport, tab: selection.format, season });
       if (!record) {
-        showMissingRecord(`Records for ${displayArchiveSeason(season)} are still needed.`);
+        showMissingRecord(`No verified team record for ${displayArchiveSeason(season)}.`);
         return;
       }
       contribution.hidden = true;
       status.classList.remove("archive-missing");
       const isPreview = record === ISD_PREVIEW?.record;
-      status.textContent = isPreview ? "Fall 2026 · verified 8-Man football results" : displayArchiveSeason(record.season);
-      research.href = researchHref({ school: school.id, sport: archiveSportForRecord(record),
-        tab: record.sport_variant || archiveTeamForRecord(record) });
+      status.textContent = isPreview ? "Fall 2026 · verified 8-on-8 football results" : displayArchiveSeason(season);
       const ties = Number(record.public_ties || 0);
       recordHost.innerHTML = `<h3>${escapeHtml(record.public_wins)}–${escapeHtml(record.public_losses)}${ties ? `–${ties}` : ""}</h3>
         ${record.coach_name ? `<p>Coach ${escapeHtml(record.coach_name)}</p>` : ""}
@@ -131,6 +173,12 @@ if (!school) {
   }
 }
 
+function seasonKey(value) {
+  const season = String(value || "").trim();
+  const range = /^(\d{2}|\d{4})\s*[-–/]\s*(\d{2}|\d{4})$/.exec(season);
+  return range ? `${range[1].slice(-2)}-${range[2].slice(-2)}` : season;
+}
+
 function renderSchoolIdentity(school) {
   const mark = document.querySelector("#schoolMark");
   const initials = document.querySelector("#schoolInitials");
@@ -144,7 +192,7 @@ function renderSchoolIdentity(school) {
     colors.textContent = colorName;
     colors.hidden = false;
   }
-  if (accent) document.body.style.setProperty("--archive-accent", accent);
+  if (accent) document.body.style.setProperty("--school-accent", accent);
 
   const officialLogo = Object.hasOwn(verifiedSchoolLogos, school.id) ? verifiedSchoolLogos[school.id] : "";
   const localLogo = /^\/logos\/[a-z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(school.logo_path || "") ? school.logo_path : "";
@@ -161,7 +209,7 @@ function selectableSchoolSeasons(records) {
   const today = new Date();
   const currentYear = today.getFullYear() - (today.getMonth() < 6 ? 1 : 0);
   const seasonKey = year => `${String(year).slice(-2)}-${String(year + 1).slice(-2)}`;
-  const existing = [...records.keys()];
+  const existing = [...records];
   const years = existing.filter(value => /^\d{2}-\d{2}$/.test(value))
     .map(value => Number(displayArchiveSeason(value).slice(0, 4)));
   const first = Math.max(1951, Math.min(currentYear, ...years));

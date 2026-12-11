@@ -615,11 +615,11 @@ function getDerivedBasketballTotal(record, totalField, rateField) {
   return gp * perGameRate;
 }
 
-function getColumnNumericValue(record, col, sportType) {
+function getColumnNumericValue(record, col, sportType, statsView = currentStatsView) {
  if (sportType === 'basketball' && col.derivedRateField) {
 
   // In career views, totals already exist — don't re-derive
-  if (currentStatsView !== 'season') {
+  if (statsView !== 'season') {
     return getNumericStatValue(record.stat_row, col.field);
   }
 
@@ -940,6 +940,16 @@ function buildPreparedRecords(records, statsView = 'season') {
   }
 
   return displayRecords;
+}
+
+export function prepareSchoolLeaderboard(records, statsView) {
+  return buildPreparedRecords(records, statsView);
+}
+
+export function schoolLeaderboardValue(record, { sport, category, key }, statsView) {
+  const columns = sport === "basketball" ? basketballCoreColumns : getSportColumns(sport, category);
+  const column = columns.find(item => item.key === key);
+  return column ? getColumnNumericValue(record, column, sport, statsView) : 0;
 }
 
 export function calculateRenderedRecordSummary(records = [], { statsView = 'season' } = {}) {

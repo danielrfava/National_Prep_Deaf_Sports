@@ -6,11 +6,13 @@
     <title>School Archive | National Prep Deaf Sports</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./archive-pages.css" />
+    <link rel="stylesheet" href="./research-views.css" />
+    <link rel="stylesheet" href="./school-scoreboard.css" />
   </head>
-  <body class="public-page archive-shell">
+  <body class="public-page archive-shell research-page school-scoreboard">
     <header data-public-nav></header>
-    <main class="public-main archive-page">
-        <header class="archive-masthead school-masthead">
+    <main class="public-main archive-page research-main">
+        <header class="archive-masthead school-masthead research-masthead">
           <div id="schoolMark" class="school-mark" aria-hidden="true" hidden>
             <span id="schoolInitials"></span>
             <img id="schoolLogo" alt="" hidden referrerpolicy="no-referrer" />
@@ -20,19 +22,37 @@
             <p id="schoolColors" hidden></p>
           </div>
         </header>
-        <nav id="schoolSports" class="archive-switches" aria-label="School sports" hidden></nav>
-        <section class="archive-section" aria-labelledby="schoolSeasonTitle">
+        <section class="archive-section school-sport-controls" aria-label="School sport and season">
+          <label for="schoolSports">Sport
+            <select id="schoolSports" disabled><option value="">Loading sports…</option></select>
+          </label>
+          <label for="schoolSeason">Season <select id="schoolSeason" disabled></select></label>
+        </section>
+        <section class="archive-section school-season-summary" aria-labelledby="schoolSeasonTitle">
           <h2 id="schoolSeasonTitle">Season record</h2>
-          <div class="archive-controls"><label>Season<select id="schoolSeason"></select></label></div>
           <p id="schoolStatus" role="status"></p><div id="schoolRecord"></div>
           <p class="archive-missing" id="schoolContribution" hidden><a class="archive-text-link" href="./portal/submit-game.html">School staff can submit records for this archive.</a></p>
-          <div class="archive-source-list"><a class="archive-text-link" id="schoolResearch" href="./stats.html">Research player records</a>
-          <a class="archive-text-link" href="./schools.html">Browse schools</a></div>
+        </section>
+        <section id="schoolLeaderboard" class="archive-section school-leaders" aria-labelledby="schoolLeadersTitle" hidden>
+          <h2 id="schoolLeadersTitle">Player leaders</h2>
+          <div class="archive-controls school-leader-controls">
+            <label for="schoolStatsView">View <select id="schoolStatsView">
+              <option value="season">Selected season</option>
+              <option value="career-standard">4-year career</option>
+              <option value="career-extended">Extended career</option>
+            </select></label>
+            <label for="schoolAthleteSearch">Find an athlete <input id="schoolAthleteSearch" type="search" placeholder="Search by name" autocomplete="off" /></label>
+          </div>
+          <div id="schoolMetricTabs" class="research-toolbar research-views school-metric-tabs" role="group" aria-label="Leaderboard statistic"></div>
+          <p id="schoolLeadersStatus" role="status"></p>
+          <div id="schoolLeaders"></div>
+          <button id="schoolMoreLeaders" class="school-more-leaders" type="button" hidden>Show more athletes</button>
+          <p><a class="archive-text-link" id="schoolResearch" href="./stats.html">Open in Research</a></p>
         </section>
         <section class="archive-section" aria-labelledby="schoolGameTitle">
           <h2 id="schoolGameTitle">Game results</h2><div id="schoolGames" aria-live="polite"></div>
         </section>
-      <p><a class="archive-text-link" data-record-correction href="./contact.html?topic=correction">Report a record correction</a></p>
+      <p class="school-archive-links"><a class="archive-text-link" href="./schools.html">Browse schools</a> <a class="archive-text-link" data-record-correction href="./contact.html?topic=correction">Report a record correction</a></p>
     </main>
     <footer data-public-footer></footer>
     <script src="./env.js"></script>
