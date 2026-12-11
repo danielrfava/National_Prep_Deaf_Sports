@@ -498,7 +498,7 @@ async function loadArchivedSources() {
     list.textContent = error ? "Archived sources are temporarily unavailable." : "No sources have been archived yet.";
     return;
   }
-  list.innerHTML = archivedSources.map(renderSubmissionCard).join("");
+  list.innerHTML = archivedSources.map(submission => renderSubmissionCard(submission)).join("");
 }
 
 function sortSchoolAccessQueue(rows) {
