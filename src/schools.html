@@ -5,25 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>National Prep Deaf Sports - Schools</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
   </head>
-  <body class="public-page">
+  <body class="public-page archive-shell">
     <header data-public-nav></header>
 
-    <main class="public-main">
-      <section class="public-hero">
-        <p class="public-kicker">Schools</p>
-        <h1>School Directory</h1>
-        <p class="public-subline">Public schools with real record coverage.</p>
-        <p id="schoolsStatus" class="public-status">Loading schools...</p>
-      </section>
-
-      <section class="public-panel">
-        <div class="public-panel-head">
-          <h2>Schools</h2>
+    <main class="public-main archive-page">
+      <header class="archive-masthead">
+        <h1>School directory</h1>
+        <p>Find a school and explore its sports, seasons, and records.</p>
+      </header>
+      <section class="archive-section" aria-label="Find a school">
+        <div class="archive-controls">
+          <label>Search schools<input id="schoolDirectoryQuery" type="search" placeholder="School name or city" /></label>
+          <label>Division<select id="schoolDirectoryDivision">
+            <option value="">All divisions</option><option value="d1">Division 1</option><option value="d2">Division 2</option>
+          </select></label>
         </div>
-        <div id="schoolsGrid" class="public-result-list public-grid-cards">
-          <div class="public-empty">Loading schools...</div>
-        </div>
+        <p id="schoolsStatus" role="status">Loading schools…</p>
+        <div id="schoolsGrid"></div>
       </section>
     </main>
 
