@@ -37,7 +37,11 @@
         <label>Grade and level, if known<input name="grade" maxlength="25" placeholder="8th grade, varsity" /></label>
       </div>
       <label>Stats for this season<textarea name="stats" rows="5" maxlength="1800" placeholder="One stat per line, such as Passing yards 642 or Assists 125" required></textarea></label>
-      <p>Include a source link or a citation. Please leave out medical records, birth dates, and home addresses.</p>
+      <p>Include an original file, a source link, or a citation. Please leave out medical records, birth dates, and home addresses.</p>
+      <label>Original file, if available
+        <input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xlsx" aria-describedby="attachmentHelp" />
+      </label>
+      <p id="attachmentHelp">One private file for NPDS review. PDF, JPG, PNG, WebP, CSV, or XLSX, up to 3 MB.</p>
       <label>Public source link<input name="sourceUrl" type="url" maxlength="1000" placeholder="https://" /></label>
       <label>Source citation<textarea name="sourceNote" rows="2" maxlength="450" placeholder="Publication name, date, and page, if available"></textarea></label>
       <div class="community-form-grid">

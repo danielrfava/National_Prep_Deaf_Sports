@@ -1,3 +1,4 @@
+const attachmentModule = () => import("../../src/communityAttachment.mjs");
 const { createHmac } = require("node:crypto");
 const { SUPABASE_URL, getUserFromAccessToken, getUserProfile, respond } = require("./_supabase.js");
 
@@ -38,7 +39,7 @@ function normalizeKey(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-function validatePayload(kind, data) {
+function validatePayload(kind, data, attachment) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw httpError(400, "Check the form and try again.");
   const email = readText(data.email, 254, "your email");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError(400, "Enter a valid email.");
@@ -65,7 +66,7 @@ function validatePayload(kind, data) {
   }
   const sourceUrl = safeSource(data.sourceUrl);
   const sourceNote = readText(data.sourceNote, 450, "the source citation", false);
-  if (!sourceUrl && !sourceNote) throw httpError(400, "Add a source link or citation.");
+  if (!sourceUrl && !sourceNote && !attachment) throw httpError(400, "Add an original file, source link, or citation.");
   if (data.consent !== true) throw httpError(400, "Confirm that NPDS may review these records.");
   return {
     name, email, athlete, school, season, sport: data.sport, schoolType: data.schoolType,
@@ -118,18 +119,37 @@ async function requireAdmin(event) {
   return profile;
 }
 
+async function validateAttachment(value) {
+  if (value == null) return null;
+  const { maxAttachmentBytes, inspectAttachment } = await attachmentModule();
+  const { name, base64 } = value;
+  if (typeof base64 !== "string" || !base64 || base64.length > Math.ceil(maxAttachmentBytes / 3) * 4) {
+    throw httpError(400, "Choose a nonempty file up to 3 MB.");
+  }
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.toString("base64") !== base64) throw httpError(400, "The attachment could not be read. Choose the original file again.");
+  try {
+    return { metadata: inspectAttachment(name, bytes), base64 };
+  } catch (error) {
+    throw httpError(400, error.message);
+  }
+}
+
 async function receive(event, config, body) {
   const { id, kind, payload } = body;
   if (!uuid.test(id) || !decisionStatuses[kind] || !["contact", "athlete"].includes(kind)) {
     throw httpError(400, "Check the submission type and try again.");
   }
-  const data = validatePayload(kind, payload);
-  if (payload.website) throw httpError(400, "Check the form and try again.");
+  if (payload?.website) throw httpError(400, "Check the form and try again.");
+  const attachment = await validateAttachment(body.attachment);
+  const data = validatePayload(kind, payload, attachment);
+  if (attachment) data.attachment = attachment.metadata;
   const address = event.headers["x-nf-client-connection-ip"] || "unknown";
   const fingerprint = createHmac("sha256", config.key).update(address).digest("hex");
-  await store(config, "rpc/receive_community_intake", {
-    method: "POST",
-    body: { request_id: id, request_kind: kind, request_payload: data, fingerprint_key: fingerprint },
+  const parameters = { request_id: id, request_kind: kind, request_payload: data, fingerprint_key: fingerprint };
+  if (attachment) parameters.attachment_base64 = attachment.base64;
+  await store(config, attachment ? "rpc/receive_community_attachment" : "rpc/receive_community_intake", {
+    method: "POST", body: parameters,
   });
   return respond(201, { id });
 }
@@ -137,6 +157,23 @@ async function receive(event, config, body) {
 async function review(event, config, body) {
   const admin = await requireAdmin(event);
   if (event.httpMethod === "GET") {
+    const id = event.queryStringParameters?.download;
+    if (id) {
+      if (!uuid.test(id)) throw httpError(400, "Choose an original file from the inbox.");
+      const original = await store(config, "rpc/get_community_attachment", { method: "POST", body: { request_id: id } });
+      if (!original) throw httpError(404, "The original file is unavailable.");
+      return {
+        statusCode: 200,
+        isBase64Encoded: true,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": "attachment",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+        body: original,
+      };
+    }
     const kind = event.queryStringParameters?.kind;
     const cursor = event.queryStringParameters?.before;
     if (!["contact", "athlete"].includes(kind)) throw httpError(400, "Choose a review queue.");
@@ -150,6 +187,10 @@ async function review(event, config, body) {
   const [entry] = await store(config, `community_intake?${query}`);
   if (!entry || entry.updated_at !== body.updatedAt) throw httpError(409, "This entry changed. Refresh and try again.");
   if (!decisionStatuses[entry.kind].has(body.status)) throw httpError(400, "Choose a valid review status.");
+  const attachmentVerified = Boolean(entry.payload.attachment && body.attachmentVerified === true);
+  if (entry.kind === "athlete" && body.status === "approved" && entry.payload.attachment && !attachmentVerified) {
+    throw httpError(400, "Confirm that you reviewed the original file before approving.");
+  }
   const note = readText(body.note, 1500, "the review note", body.status === "needs_correction" || body.status === "declined");
   const reply = readText(body.reply, 1500, "the reply", false);
   if (reply && entry.kind !== "contact") throw httpError(400, "Replies are available for contact messages.");
@@ -157,7 +198,7 @@ async function review(event, config, body) {
   query.delete("limit");
   query.set("updated_at", `eq.${entry.updated_at}`);
   const now = new Date().toISOString();
-  const updates = { status: body.status, review_note: note, reviewer_id: admin.id, updated_at: now };
+  const updates = { status: body.status, review_note: note, reviewer_id: admin.id, updated_at: now, attachment_verified: attachmentVerified };
   if (reply) updates.replies = [...entry.replies, { text: reply, at: now, reviewer: admin.id }];
   const [updated] = await store(config, `community_intake?${query}`, {
     method: "PATCH", body: updates, prefer: "return=representation",
@@ -170,7 +211,8 @@ exports.handler = async event => {
   const config = getConfig();
   if (!config) return respond(503, { message: "Live preview intake is not connected. Use sample mode." });
   if (!["POST", "GET", "PATCH"].includes(event.httpMethod)) return respond(405, { message: "Method not allowed." });
-  if (event.body?.length > 12_000) return respond(413, { message: "The submission is too long." });
+  const bodyLimit = event.httpMethod === "POST" ? 4 * 1024 * 1024 + 24_000 : 12_000;
+  if (event.body?.length > bodyLimit) return respond(413, { message: "The submission is too long. Attachments can be up to 3 MB." });
 
   try {
     const body = event.body ? JSON.parse(event.body) : {};

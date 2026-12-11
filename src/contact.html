@@ -34,6 +34,10 @@
         <input name="sourceUrl" type="url" maxlength="1000" placeholder="https://" />
       </label>
       <label>Message<textarea name="message" rows="6" maxlength="2500" required></textarea></label>
+      <label>Original file, if available
+        <input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xlsx" aria-describedby="attachmentHelp" />
+      </label>
+      <p id="attachmentHelp">One private file for NPDS review. PDF, JPG, PNG, WebP, CSV, or XLSX, up to 3 MB.</p>
       <label class="community-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
       <button type="submit">Send to NPDS</button>
       <p class="community-status" id="communityStatus" role="status"></p>

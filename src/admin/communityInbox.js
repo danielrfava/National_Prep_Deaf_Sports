@@ -72,6 +72,7 @@ function reviewOptions(kind, selected) {
 function renderEntry(item, all, demo) {
   const record = item.payload;
   const athlete = item.kind === "athlete";
+  const attachment = record.attachment;
   const title = athlete
     ? `${record.athlete} · ${record.season} · ${record.sportDetail || record.sport}`
     : `${topics[record.topic] || "Contact"} · ${record.name}`;
@@ -96,6 +97,8 @@ function renderEntry(item, all, demo) {
     <summary><strong>${escapeHtml(title)}</strong> · ${labels[item.status] || "New"}</summary>
     <p class="community-meta">${dateLabel(item.created_at)} · ${escapeHtml(record.name)} · ${escapeHtml(record.email)}</p>
     ${stats}
+    ${attachment ? `<p><button class="community-action" type="button" data-original>Download original</button>
+      <span>${escapeHtml(attachment.name)} · ${Math.ceil(attachment.size / 1024)} KB</span></p>` : ""}
     <p>${sourceLink(record.sourceUrl)}${athlete
       ? ` <a href="../search.html?q=${encodeURIComponent(record.athlete)}">Search athlete records</a>`
       : ""}</p>
@@ -106,6 +109,7 @@ function renderEntry(item, all, demo) {
       ${athlete
         ? '<p>Approval records your decision. This preview publishes no athlete stats.</p>'
         : '<label>Reply draft<textarea name="reply" rows="3" maxlength="1500"></textarea></label>'}
+      ${attachment ? `<label><input type="checkbox" name="attachmentVerified"${item.attachment_verified ? " checked" : ""} /> I reviewed the original file</label>` : ""}
       <button type="submit" class="community-action">${athlete ? "Save review decision" : "Save inbox update"}</button>
     </form>
   </details>`;
@@ -199,10 +203,34 @@ export function mountCommunityInbox(root, { getToken, demo = false } = {}) {
   search.addEventListener("input", () => render());
   more.addEventListener("click", () => load(true));
   controls.querySelector("[data-reload]").addEventListener("click", () => load());
-  controls.querySelector("[data-reset]")?.addEventListener("click", () => {
-    if (confirm("Clear this browser’s sample entries?")) {
-      clearSampleInbox();
+  controls.querySelector("[data-reset]")?.addEventListener("click", async () => {
+    if (!confirm("Clear this browser’s sample entries and files?")) return;
+    try {
+      await clearSampleInbox();
       load();
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  });
+  root.addEventListener("click", async event => {
+    const button = event.target.closest("[data-original]");
+    if (!button || button.disabled) return;
+    const item = items.find(entry => entry.id === button.closest("[data-entry]").dataset.entry);
+    if (!item?.payload.attachment) return;
+    button.disabled = true;
+    try {
+      const file = await request({ method: "GET", download: item.id });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.payload.attachment.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setStatus("Original downloaded.");
+    } catch (error) {
+      setStatus(error.message, true);
+    } finally {
+      button.disabled = false;
     }
   });
   root.addEventListener("submit", async event => {
@@ -214,6 +242,12 @@ export function mountCommunityInbox(root, { getToken, demo = false } = {}) {
     const button = form.querySelector("button[type=submit]");
     if (button.disabled) return;
     const values = Object.fromEntries(new FormData(form));
+    values.attachmentVerified = Boolean(form.elements.attachmentVerified?.checked);
+    if (entry.kind === "athlete" && values.status === "approved" && entry.payload.attachment && !values.attachmentVerified) {
+      setStatus("Confirm that you reviewed the original file before approving.", true);
+      form.elements.attachmentVerified.focus();
+      return;
+    }
     if (["needs_correction", "declined"].includes(values.status) && !values.note.trim()) {
       setStatus("Add a note explaining what needs attention.", true);
       form.elements.note.focus();

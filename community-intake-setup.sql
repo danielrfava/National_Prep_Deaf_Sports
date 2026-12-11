@@ -66,4 +66,61 @@ $intake$;
 revoke execute on function public.receive_community_intake(uuid, text, jsonb, text) from public, anon, authenticated;
 grant execute on function public.receive_community_intake(uuid, text, jsonb, text) to service_role;
 
+-- Store the original bytes and queue metadata together. Downloads go through
+-- server-side admin authorization. Public API roles cannot read this schema.
+alter table public.community_intake add column if not exists attachment_verified boolean not null default false;
+alter table public.community_intake drop constraint if exists community_attachment_review_check;
+alter table public.community_intake add constraint community_attachment_review_check check (
+  kind <> 'athlete' or status <> 'approved' or not (payload ? 'attachment') or attachment_verified
+);
+
+create table if not exists npds_private.community_attachments (
+  submission_id uuid primary key references public.community_intake(id) on delete cascade,
+  original_bytes bytea not null check (octet_length(original_bytes) between 1 and 3145728)
+);
+alter table npds_private.community_attachments enable row level security;
+revoke all on npds_private.community_attachments from public, anon, authenticated;
+grant insert, select on npds_private.community_attachments to service_role;
+
+create or replace function public.receive_community_attachment(
+  request_id uuid, request_kind text, request_payload jsonb, fingerprint_key text, attachment_base64 text
+)
+returns uuid
+language plpgsql
+set search_path = ''
+as $attachment$
+declare
+  bytes bytea := decode(attachment_base64, 'base64');
+begin
+  perform pg_advisory_xact_lock(hashtextextended(request_id::text, 0));
+  if exists (select 1 from public.community_intake where id = request_id) then
+    return request_id;
+  end if;
+  if octet_length(bytes) is distinct from (request_payload #>> '{attachment,size}')::integer
+    or octet_length(bytes) not between 1 and 3145728 then
+    raise exception 'Invalid attachment length';
+  end if;
+
+  perform public.receive_community_intake(request_id, request_kind, request_payload, fingerprint_key);
+  insert into npds_private.community_attachments (submission_id, original_bytes)
+  select id, bytes from public.community_intake where id = request_id and payload = request_payload;
+  if not found then raise exception 'Attachment could not be matched to its submission'; end if;
+  return request_id;
+end;
+$attachment$;
+
+create or replace function public.get_community_attachment(request_id uuid)
+returns text
+language sql stable
+set search_path = ''
+as $download$
+  select replace(encode(original_bytes, 'base64'), chr(10), '')
+  from npds_private.community_attachments where submission_id = request_id
+$download$;
+
+revoke execute on function public.receive_community_attachment(uuid, text, jsonb, text, text) from public, anon, authenticated;
+revoke execute on function public.get_community_attachment(uuid) from public, anon, authenticated;
+grant execute on function public.receive_community_attachment(uuid, text, jsonb, text, text) to service_role;
+grant execute on function public.get_community_attachment(uuid) to service_role;
+
 commit;

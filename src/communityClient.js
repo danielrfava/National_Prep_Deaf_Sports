@@ -1,3 +1,5 @@
+import { sampleFiles } from "./communitySampleFiles.js";
+
 const endpoint = "/.netlify/functions/community-intake";
 const demoKey = "npds-community-preview-v1";
 export const hostedPreview = /^deploy-preview-\d+--[a-z0-9-]+\.netlify\.app$/.test(location.hostname);
@@ -20,26 +22,53 @@ function demoRows() {
   return JSON.parse(localStorage.getItem(demoKey) || "null") ?? sampleRows();
 }
 
-export function clearSampleInbox() {
+export async function clearSampleInbox() {
+  await sampleFiles("readwrite", store => store.clear());
   localStorage.removeItem(demoKey);
 }
 
-export async function communityRequest({ method, body, kind, before, token, demo = false }) {
+function encodeFile(bytes) {
+  let text = "";
+  for (let index = 0; index < bytes.length; index += 16_384) {
+    text += String.fromCharCode(...bytes.subarray(index, index + 16_384));
+  }
+  return btoa(text);
+}
+
+export async function communityRequest({ method, body, kind, before, download, attachment, token, demo = false }) {
   if (demo) {
     if (!previewHost) throw new Error("Sample mode is available on the preview site.");
+    if (download) {
+      const file = await sampleFiles("readonly", store => store.get(download));
+      if (!file) throw new Error("The sample file is unavailable in this browser.");
+      return file;
+    }
     const rows = demoRows();
     if (method === "GET") return { items: rows.filter(row => row.kind === kind) };
     const timestamp = new Date().toISOString();
     if (method === "POST") {
-      if (!rows.some(row => row.id === body.id)) rows.unshift({
-        id: body.id, kind: body.kind, payload: body.payload, status: "new", created_at: timestamp, updated_at: timestamp, replies: [],
-      });
+      if (!rows.some(row => row.id === body.id)) {
+        if (attachment) {
+          const file = new Blob([attachment.bytes], { type: "application/octet-stream" });
+          await sampleFiles("readwrite", store => store.put(file, body.id));
+        }
+        rows.unshift({
+          id: body.id, kind: body.kind,
+          payload: { ...body.payload, ...(attachment ? { attachment: attachment.metadata } : {}) },
+          status: "new", created_at: timestamp, updated_at: timestamp, replies: [],
+        });
+      }
       localStorage.setItem(demoKey, JSON.stringify(rows));
       return { id: body.id };
     }
     const item = rows.find(row => row.id === body.id);
     if (!item || item.updated_at !== body.updatedAt) throw new Error("This entry changed. Refresh the queue.");
+    const verified = Boolean(item.payload.attachment && body.attachmentVerified);
+    if (item.kind === "athlete" && body.status === "approved" && item.payload.attachment && !verified) {
+      throw new Error("Confirm that you reviewed the original file before approving.");
+    }
     item.status = body.status;
+    item.attachment_verified = verified;
     item.review_note = body.note;
     item.updated_at = timestamp;
     if (body.reply) item.replies.push({ text: body.reply, at: timestamp });
@@ -50,11 +79,16 @@ export async function communityRequest({ method, body, kind, before, token, demo
   const params = new URLSearchParams();
   if (kind) params.set("kind", kind);
   if (before) params.set("before", before);
+  if (download) params.set("download", download);
+  const requestBody = attachment
+    ? { ...body, attachment: { name: attachment.metadata.name, base64: encodeFile(attachment.bytes) } }
+    : body;
   const response = await fetch(params.size ? `${endpoint}?${params}` : endpoint, {
     method,
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    body: requestBody ? JSON.stringify(requestBody) : undefined,
   });
+  if (response.ok && download) return response.blob();
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "The inbox is temporarily unavailable.");
   return result;

@@ -42,3 +42,12 @@
 .community-status { min-height: 1.5em; }
 .community-status[data-error=true] { color: #ffb8a7; }
 .community-item blockquote { margin: .5rem 0; padding-left: .85rem; border-left: 2px solid #788591; overflow-wrap: anywhere; }
+
+.community-form input[type=file] { max-width: 100%; }
+#attachmentHelp { margin: -.4rem 0 .2rem; color: #c3d0dc; }
+.community-decision label:has(input[type=checkbox]) {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.community-decision input[type=checkbox] { width: 1.15rem; min-height: auto; }
