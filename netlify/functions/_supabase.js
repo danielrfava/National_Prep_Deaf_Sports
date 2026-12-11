@@ -226,6 +226,7 @@ module.exports = {
   respond,
   sendInviteEmail,
   sendRecoveryEmail,
+  supabaseRest,
   updateLegacyProfilesByEmail,
   updateSchoolAccessRequest,
 };

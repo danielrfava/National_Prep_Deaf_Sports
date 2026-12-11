@@ -1,0 +1,41 @@
+.school-account-directory > summary {
+  cursor: pointer;
+  padding: 13px 16px;
+  min-height: 44px;
+  font-weight: 750;
+}
+
+.school-account-directory[open] > summary { border-bottom: 1px solid #2b3e53; }
+.school-directory-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.school-directory-controls label { display: grid; gap: 4px; min-width: 0; flex: 1 1 12rem; }
+.school-directory-controls input,
+.school-directory-controls select { font: inherit; color-scheme: dark; min-height: 44px; min-width: 0; padding: 6px 9px; }
+.school-directory-controls button { min-height: 44px; }
+#schoolDirectoryStatus { color: #bacfe2; line-height: 1.4; }
+.school-directory-group { border-top: 1px solid #2b3e53; }
+.school-directory-group > summary { cursor: pointer; padding: 10px 4px; min-height: 44px; overflow-wrap: anywhere; }
+.school-directory-group ul { list-style: none; padding: 0 4px; margin: 0 0 12px; }
+.school-directory-group li { padding: 5px 0; overflow-wrap: anywhere; }
+.school-directory-group p { margin: 0 4px 12px; }
+.school-directory-count, .school-directory-role { color: #bacfe2; }
+
+.school-directory-group > summary { position: relative; }
+.school-directory-peek { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .school-directory-group:not([open]) > summary:hover .school-directory-peek {
+    position: absolute;
+    z-index: 2;
+    inset-inline-start: 4px;
+    inset-block-end: calc(100% - 4px);
+    display: grid;
+    max-width: calc(100% - 8px);
+    gap: 4px;
+    padding: 8px 10px;
+    border: 1px solid #4e728b;
+    border-radius: 6px;
+    background: #172c3c;
+    color: #eef7ff;
+    box-shadow: 0 4px 12px #0008;
+    pointer-events: none;
+  }
+}

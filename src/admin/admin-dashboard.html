@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NPDS Admin Review</title>
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./school-directory.css">
   <style>
     .admin-container {
       max-width: 1400px;
@@ -859,6 +860,27 @@
         </article>
       </div>
     </section>
+
+    <details id="adminSchoolDirectory" class="admin-section school-account-directory" hidden>
+      <summary>Schools &amp; Accounts</summary>
+      <div class="section-body">
+        <div class="school-directory-controls">
+          <label>Search schools or names
+            <input id="schoolDirectoryQuery" type="search" placeholder="School, person, or role">
+          </label>
+          <label>Show
+            <select id="schoolDirectoryFilter">
+              <option value="">All schools</option>
+              <option value="with">With an account or request</option>
+              <option value="without">With no entries</option>
+            </select>
+          </label>
+          <button id="schoolDirectoryRefresh" class="btn btn-secondary" type="button">Refresh directory</button>
+        </div>
+        <p id="schoolDirectoryStatus" role="status"></p>
+        <div id="schoolDirectoryResults"></div>
+      </div>
+    </details>
 
     <div class="admin-grid">
       <section class="admin-section">
