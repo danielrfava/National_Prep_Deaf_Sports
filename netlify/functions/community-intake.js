@@ -83,7 +83,10 @@ function getConfig() {
   try {
     const url = new URL(previewUrl);
     const main = new URL(SUPABASE_URL);
-    if (url.protocol !== "https:" || url.hostname === main.hostname || url.username || url.password) return null;
+    const isolatedPilot = process.env.NPDS_ISOLATED_PILOT === "true" && /^[a-z0-9]+\.supabase\.co$/.test(main.hostname) &&
+      main.hostname !== "qsxbtgkezugiaovkxrup.supabase.co";
+    if (url.protocol !== "https:" || url.hostname === "qsxbtgkezugiaovkxrup.supabase.co" ||
+        (url.hostname === main.hostname && !isolatedPilot) || url.username || url.password) return null;
     return { base: url.origin, key: previewKey };
   } catch { return null; }
 }

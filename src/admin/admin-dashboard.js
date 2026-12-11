@@ -37,6 +37,7 @@ const archiveList = document.querySelector("#archivedSources");
 const submissionQuery = document.querySelector("#submissionQuery");
 const submissionFilter = document.querySelector("#submissionFilter");
 const communityInbox = document.querySelector("#communityInbox");
+const readOnlyPreview = hostedPreview && window.ENV?.NPDS_ISOLATED_PILOT !== true;
 const compactAdmin = window.matchMedia("(max-width: 768px)");
 const mobileNav = document.querySelector(".admin-mobile-nav");
 let reviewModels = [];
@@ -93,7 +94,7 @@ async function init() {
 
   bindEvents();
   document.querySelector("#sampleInboxLink").hidden = !previewHost;
-  document.querySelector("#previewReviewNote").hidden = !hostedPreview;
+  document.querySelector("#previewReviewNote").hidden = !readOnlyPreview;
   function initializeCommunityInbox() {
     if (!communityInbox.open) return;
     communityInbox.removeEventListener("toggle", initializeCommunityInbox);
@@ -868,12 +869,12 @@ function renderSubmissionCard(submission, model = buildSubmissionReviewModel(sub
 
     <div class="action-buttons">
       ${evidence ? (model.evidencePath ? `<button class="btn btn-approve" type="button" data-action="download-evidence">Download original</button>
-        ${archived || hostedPreview ? "" : '<button class="btn" type="button" data-action="archive-evidence">Mark source archived</button>'}` : "") : `<button class="btn btn-approve" type="button" data-action="approve-submission" ${
-        model.canApprove && !hostedPreview ? "" : "disabled"
+        ${archived || readOnlyPreview ? "" : '<button class="btn" type="button" data-action="archive-evidence">Mark source archived</button>'}` : "") : `<button class="btn btn-approve" type="button" data-action="approve-submission" ${
+        model.canApprove && !readOnlyPreview ? "" : "disabled"
       }>
-        ${hostedPreview ? "Preview only" : model.canApprove ? "Approve and Publish" : "Review Only"}
+        ${readOnlyPreview ? "Preview only" : model.canApprove ? "Approve and Publish" : "Review Only"}
       </button>`}
-      ${archived || hostedPreview ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return for correction</button>'}
+      ${archived || readOnlyPreview ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return for correction</button>'}
     </div>
     </details>
   </article>`;
@@ -1030,7 +1031,7 @@ function buildSubmissionReviewModel(submission) {
       ? "This schedule/results submission contains multiple game rows, but the current approval pipeline can only publish one game at a time."
       : "";
   const writesGame = !publishBlockedReason && type !== "pdf_review" && publishableGames.length > 0;
-  const writesRawRows = players.length > 0;
+  const writesRawRows = !writesGame && type !== "pdf_review" && players.length > 0;
   const writesPlayerStats = writesGame && players.length > 0;
   const schoolLabel = submitter.school_name || submission.submitter_school_id || "Unknown school";
   const confidenceValue = parseConfidenceValue(parseReview.confidence ?? gameData.confidence);
@@ -1709,7 +1710,7 @@ async function handleSubmissionActionsClick(event) {
     return;
   }
 
-  if (hostedPreview && button.dataset.action !== "download-evidence") return;
+  if (readOnlyPreview && button.dataset.action !== "download-evidence") return;
 
   if (["download-evidence", "archive-evidence"].includes(button.dataset.action)) {
     const submission = [...pendingSubmissions, ...archivedSources].find(item => item.id === submissionId);
@@ -1916,7 +1917,8 @@ async function approvePendingSubmission(submissionId, button) {
     return;
   }
 
-  if (!confirm("Approve this submission and publish it to the live data pipeline?")) {
+  const target = hostedPreview ? "the isolated preview archive" : "the public archive";
+  if (!confirm(`Approve this submission and publish it to ${target}?`)) {
     return;
   }
 
