@@ -1,10 +1,4 @@
-const NAV_ITEMS = [
-  { key: "search", label: "Search", href: "search.html" },
-  { key: "schools", label: "Schools", href: "schools.html" },
-  { key: "research", label: "Research", href: "stats.html" },
-  { key: "about", label: "About", href: "about.html" },
-  { key: "login", label: "Log In", href: "portal/login.html" },
-];
+import { SPORTS, sportsHref } from "../archiveCatalog.js";
 
 const FOOTER_ITEMS = [
   { key: "about", label: "About", href: "about.html" },
@@ -15,194 +9,71 @@ const FOOTER_ITEMS = [
   { key: "contact", label: "Contact", href: "contact.html" },
 ];
 
-function wireResponsiveNav(host) {
-  const toggle = host.querySelector("[data-public-nav-toggle]");
-  const overlayRoot = document.querySelector("[data-public-nav-overlay-root]");
-  const backdrop = overlayRoot?.querySelector("[data-public-nav-backdrop]");
-  const closeButton = overlayRoot?.querySelector("[data-public-nav-close]");
-  const flyoutShell = overlayRoot?.querySelector("[data-public-nav-flyout-shell]");
-  const flyout = overlayRoot?.querySelector("[data-public-nav-flyout]");
-  const flyoutLinks = overlayRoot?.querySelector("[data-public-nav-flyout-links]");
-  const root = document.documentElement;
-  let backdropHideTimer = null;
-
-  if (!toggle || !flyout || !flyoutShell || !backdrop || !flyoutLinks) {
-    return;
-  }
-
-  const clearBackdropTimer = () => {
-    if (backdropHideTimer) {
-      window.clearTimeout(backdropHideTimer);
-      backdropHideTimer = null;
-    }
-  };
-
-  const setOpen = (isOpen) => {
-    clearBackdropTimer();
-    if (isOpen) {
-      backdrop.hidden = false;
-    }
-
-    toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    flyout.setAttribute("aria-hidden", isOpen ? "false" : "true");
-    flyoutShell.setAttribute("aria-hidden", isOpen ? "false" : "true");
-    backdrop.setAttribute("aria-hidden", isOpen ? "false" : "true");
-    flyoutShell.classList.toggle("is-open", isOpen);
-    flyout.classList.toggle("is-open", isOpen);
-    backdrop.classList.toggle("is-open", isOpen);
-    host.classList.toggle("is-nav-open", isOpen);
-    root.classList.toggle("public-nav-open", isOpen);
-    document.body.classList.toggle("public-nav-open", isOpen);
-
-    if (!isOpen) {
-      backdropHideTimer = window.setTimeout(() => {
-        backdrop.hidden = true;
-        backdropHideTimer = null;
-      }, 180);
-    }
-  };
-
-  setOpen(false);
-
-  const openMenu = () => {
-    setOpen(true);
-    window.requestAnimationFrame(() => {
-      closeButton?.focus({ preventScroll: true });
-    });
-  };
-
-  const closeMenu = (restoreFocus = false) => {
-    setOpen(false);
-    if (restoreFocus) {
-      toggle.focus({ preventScroll: true });
-    }
-  };
-
-  toggle.addEventListener("click", () => {
-    const isOpen = toggle.getAttribute("aria-expanded") === "true";
-    if (isOpen) {
-      closeMenu();
-      return;
-    }
-
-    openMenu();
-  });
-
-  closeButton?.addEventListener("click", () => closeMenu(true));
-  backdrop.addEventListener("click", () => closeMenu(true));
-
-  flyoutLinks.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => closeMenu());
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeMenu(true);
-    }
-  });
-
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 768) {
-      closeMenu();
-    }
-  });
-
-  window.addEventListener("popstate", () => closeMenu());
-  window.addEventListener("pagehide", () => setOpen(false));
-}
-
-export function mountPublicTopNav(options = {}) {
-  const { active = "search", footerActive = active, landing = false, basePath = "" } = options;
+export function mountPublicTopNav({ active = "search", footerActive = active, landing = false, basePath = "" } = {}) {
   const host = document.querySelector("[data-public-nav]");
-  const footerHost = document.querySelector("[data-public-footer]");
+  const footer = document.querySelector("[data-public-footer]");
+  if (footer) mountPublicFooter(footer, footerActive, basePath);
+  if (!host) return;
 
-  if (!host) {
-    if (footerHost) {
-      mountPublicFooter(footerHost, footerActive, basePath);
-    }
-    return;
-  }
-
-  host.className = landing ? "topbar public-topbar landing-topbar" : "topbar public-topbar";
-  const menuId = "publicNavMenu";
-  let overlayRoot = document.querySelector("[data-public-nav-overlay-root]");
-
-  if (!overlayRoot) {
-    overlayRoot = document.createElement("div");
-    overlayRoot.setAttribute("data-public-nav-overlay-root", "");
-    document.body.appendChild(overlayRoot);
-  }
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("../archive-navigation.css", import.meta.url);
+  document.head.append(stylesheet);
+  host.className = `topbar public-topbar archive-topbar${landing ? " landing-topbar" : ""}`;
+  const sportLinks = SPORTS.map(sport => sport.choices
+    ? `<li><details class="archive-sport-group"><summary>${sport.label}</summary><ul>
+        ${sport.choices.map(([id, label]) => `<li><a href="${basePath}${sportsHref(sport.id, id)}">${label}</a></li>`).join("")}
+      </ul></details></li>`
+    : `<li><a href="${basePath}${sportsHref(sport.id)}">${sport.label}</a></li>`
+  ).join("");
 
   host.innerHTML = `
-    <div class="topbar-container">
+    <div class="topbar-container archive-nav-bar">
+      <button type="button" class="archive-menu-toggle" aria-label="Open navigation"
+              aria-controls="archiveNav" aria-expanded="false" aria-haspopup="dialog">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </button>
       <a class="brand" href="${basePath}index.html" aria-label="National Prep Deaf Sports home">
-        <div class="logo">NP</div>
-        <div class="brand-text">
+        <div class="logo">NP</div><div class="brand-text">
           <div class="brand-title">National Prep Deaf Sports</div>
           <div class="brand-tag">Deaf High School Athletics</div>
         </div>
       </a>
-
-      <button
-        class="public-nav-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="${menuId}"
-        aria-haspopup="dialog"
-        data-public-nav-toggle
-      >
-        <span class="sr-only">Toggle navigation</span>
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-
-      <nav class="nav public-nav public-nav-desktop" aria-label="Primary">
-        ${NAV_ITEMS.map((item) => {
-          const isActive = item.key === active;
-          return `<a class="nav-link${isActive ? " nav-link-active" : ""}" data-nav-key="${item.key}" href="${basePath}${item.href}"${isActive ? ' aria-current="page"' : ""}>${item.label}</a>`;
-        }).join("")}
-      </nav>
+      <a class="nav-link archive-login" href="${basePath}portal/login.html">Log In</a>
     </div>
-  `;
-
-  overlayRoot.className = "public-nav-overlay-root";
-  overlayRoot.innerHTML = `
-    <div class="public-nav-backdrop" data-public-nav-backdrop hidden></div>
-
-    <div class="public-nav-flyout-shell" data-public-nav-flyout-shell aria-hidden="true">
-      <nav
-        class="public-nav-flyout"
-        id="${menuId}"
-        aria-label="Primary"
-        aria-hidden="true"
-        data-public-nav-flyout
-      >
-        <div class="public-nav-panel-head">
-          <div>
-            <p class="public-nav-panel-kicker">Menu</p>
-            <p class="public-nav-panel-title">National Prep Deaf Sports</p>
-          </div>
-          <button class="public-nav-close" type="button" data-public-nav-close>
-            <span class="sr-only">Close navigation</span>
-            <span aria-hidden="true">+</span>
-          </button>
-        </div>
-        <div class="public-nav-flyout-links" data-public-nav-flyout-links>
-          ${NAV_ITEMS.map((item) => {
-            const isActive = item.key === active;
-            return `<a class="nav-link public-nav-flyout-link${isActive ? " nav-link-active" : ""}" data-nav-key="${item.key}" href="${basePath}${item.href}"${isActive ? ' aria-current="page"' : ""}>${item.label}</a>`;
-          }).join("")}
-        </div>
+    <dialog id="archiveNav" class="archive-menu" aria-labelledby="archiveMenuTitle">
+      <div class="archive-menu-header">
+        <h2 id="archiveMenuTitle">Browse NPDS</h2>
+        <form method="dialog"><button type="submit" aria-label="Close navigation" autofocus>×</button></form>
+      </div>
+      <nav aria-label="Primary">
+        <details class="archive-sports" ${active === "sports" ? "open" : ""}>
+          <summary>Sports</summary><ul>${sportLinks}</ul>
+        </details>
+        <a href="${basePath}schools.html"${active === "schools" ? ' aria-current="page"' : ""}>Schools</a>
+        <a href="${basePath}stats.html"${active === "research" ? ' aria-current="page"' : ""}>Research</a>
       </nav>
-    </div>
-  `;
+    </dialog>`;
 
-  wireResponsiveNav(host);
-
-  if (footerHost) {
-    mountPublicFooter(footerHost, footerActive, basePath);
-  }
+  const toggle = host.querySelector(".archive-menu-toggle");
+  const dialog = host.querySelector("dialog");
+  toggle.addEventListener("click", () => {
+    dialog.showModal();
+    toggle.setAttribute("aria-expanded", "true");
+  });
+  dialog.addEventListener("close", () => {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
+  dialog.addEventListener("click", event => {
+    if (event.target.closest("a")) {
+      dialog.close();
+    } else if (event.target === dialog) {
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    }
+  });
 }
 
 function mountPublicFooter(host, active = "", basePath = "") {

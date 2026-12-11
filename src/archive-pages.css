@@ -1,0 +1,61 @@
+.archive-page { display: grid; gap: 1.25rem; padding-bottom: 2rem; }
+.archive-page main { min-width: 0; }
+.archive-masthead {
+  border: 1px solid #30495b;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2.2rem);
+  background: linear-gradient(110deg, #183943, #101d2a 72%);
+}
+.archive-masthead h1 { margin: .1rem 0 .4rem; font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.05; }
+.archive-masthead p { margin: 0; color: #c6d7e3; font-size: 1rem; line-height: 1.5; }
+.archive-switches {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .65rem;
+  border: 1px solid #30495b;
+  border-radius: .8rem;
+  background: #111d2b;
+}
+.archive-switches a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border-radius: .45rem;
+  color: #e2eef6;
+  text-decoration: none;
+  font-weight: 650;
+}
+.archive-switches a[aria-current="page"] { background: #54dfbe; color: #102620; }
+.archive-switches a:hover:not([aria-current="page"]) { background: #203b4f; }
+.archive-controls { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+.archive-controls label { display: grid; gap: .3rem; font-weight: 650; }
+.archive-controls select, .archive-controls input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .5rem .65rem;
+  border: 1px solid #476174;
+  border-radius: .45rem;
+  color: #e9f3fa;
+  background: #131f2d;
+  font: inherit;
+}
+.archive-table-scroll { overflow-x: auto; }
+.archive-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.archive-table th, .archive-table td { padding: .7rem .8rem; border-bottom: 1px solid #314350; text-align: left; }
+.archive-table th { background: #162838; white-space: nowrap; font-size: .9rem; }
+.archive-table a, .archive-page .archive-text-link { color: #81e4d3; text-underline-offset: .2em; }
+.archive-page h2 { margin: 0 0 .55rem; }
+.archive-section { min-width: 0; padding: 1rem; border: 1px solid #30495b; border-radius: .8rem; background: #111d2b; }
+.archive-section > p { margin: .45rem 0; color: #b9cbd8; }
+.archive-directory-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .7rem; list-style: none; padding: 0; }
+.archive-directory-list a { display: flex; align-items: center; min-height: 46px; padding: .55rem .75rem; border: 1px solid #314b5f; border-radius: .45rem; background: #162737; color: #edf7fa; text-decoration: none; }
+.archive-directory-list a:hover { border-color: #81e4d3; }
+.archive-source-list { display: flex; flex-wrap: wrap; gap: .65rem 1.15rem; margin-top: .8rem; }
+.archive-empty { margin: 0; padding: 1rem; color: #c1d1db; }
+.archive-page [hidden] { display: none !important; }
+.archive-page :focus-visible { outline: 2px solid #6fe5c9; outline-offset: 2px; }

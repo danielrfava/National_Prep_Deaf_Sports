@@ -1,3 +1,4 @@
+import { findSportMatches, schoolHref } from "../archiveCatalog.js";
 import {
   buildAthleteProfileHref,
   fetchPublicSearchRows,
@@ -29,32 +30,33 @@ export function attachSearchAutocomplete(input, options = {}) {
   let debounceId = null;
   let latestRequest = 0;
 
-  async function onInput() {
+  function onInput() {
     const query = String(input.value || "").trim();
+    window.clearTimeout(debounceId);
+    const requestId = ++latestRequest;
     if (query.length < minChars) {
       clearDropdown();
       return;
     }
 
-    if (debounceId) {
-      window.clearTimeout(debounceId);
-    }
-
+    renderDropdown(query, findSportMatches(query).slice(0, maxRows));
     debounceId = window.setTimeout(async () => {
-      const requestId = ++latestRequest;
       const results = await fetchPreviewResults(query, maxRows);
-      if (requestId !== latestRequest) return;
-
-      renderDropdown(query, results);
+      if (requestId === latestRequest) renderDropdown(query, results);
     }, 180);
   }
 
-  function onBlur() {
+  function onBlur(event) {
+    if (wrap.contains(event.relatedTarget)) return;
+    ++latestRequest;
+    window.clearTimeout(debounceId);
     window.setTimeout(() => clearDropdown(), 120);
   }
 
   function onKeydown(event) {
     if (event.key === "Escape") {
+      ++latestRequest;
+      window.clearTimeout(debounceId);
       clearDropdown();
     }
   }
@@ -124,20 +126,23 @@ export function attachSearchAutocomplete(input, options = {}) {
       input.removeEventListener("input", onInput);
       input.removeEventListener("blur", onBlur);
       input.removeEventListener("keydown", onKeydown);
+      ++latestRequest;
+      window.clearTimeout(debounceId);
       clearDropdown();
     },
   };
 }
 
 async function fetchPreviewResults(query, maxRows) {
+  const sports = findSportMatches(query);
   try {
     const rows = await fetchPublicSearchRows(query, { limit: 60 });
     const athleteItems = buildAthleteItems(rows, query);
     const schoolItems = buildSchoolItems(rows);
-    return [...athleteItems, ...schoolItems].slice(0, maxRows);
+    return [...sports, ...athleteItems, ...schoolItems].slice(0, maxRows);
   } catch (error) {
     console.error(error);
-    return [];
+    return sports.slice(0, maxRows);
   }
 }
 
@@ -166,6 +171,10 @@ function buildSchoolItems(rows) {
 }
 
 function defaultSelectHandler(result) {
+  if (result.type === "sport") {
+    window.location.href = result.href;
+    return;
+  }
   if (result.type === "athlete") {
     window.location.href = buildAthleteProfileHref(result);
     return;
@@ -173,7 +182,7 @@ function defaultSelectHandler(result) {
 
   if (result.type === "school") {
     if (result.schoolId) {
-      window.location.href = `stats.html?school=${encodeURIComponent(result.schoolId)}`;
+      window.location.href = schoolHref(result.schoolId);
       return;
     }
 

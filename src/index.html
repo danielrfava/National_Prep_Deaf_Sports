@@ -43,6 +43,7 @@
 
     <footer data-public-footer></footer>
 
+    <script src="./env.js"></script>
     <script type="module">
       import { mountPublicTopNav } from "./components/publicTopNav.js";
 
@@ -52,8 +53,6 @@
       const body = document.body;
       const searchInput = document.getElementById("homeSearch");
       const searchForm = document.querySelector(".home-search-form");
-      const searchNavLinks = Array.from(document.querySelectorAll('[data-nav-key="search"]'));
-      const searchHero = document.getElementById("searchHero");
       let searchActivated = false;
 
       function activateSearchState() {
@@ -116,15 +115,6 @@
         }
       });
 
-      searchNavLinks.forEach((searchNavLink) => {
-        searchNavLink.addEventListener("click", (event) => {
-          event.preventDefault();
-          activateSearchState();
-          searchHero?.scrollIntoView({ behavior: "smooth", block: "center" });
-          searchInput?.focus({ preventScroll: true });
-        });
-      });
-
       if (searchInput) {
         searchInput.addEventListener("focus", activateSearchState);
         searchInput.addEventListener("input", activateSearchState);
@@ -142,34 +132,8 @@
         }
 
         try {
-          const [{ attachSearchAutocomplete }, { buildAthleteProfileHref }] = await Promise.all([
-            import("./components/searchAutocomplete.js"),
-            import("./services/publicEntityService.js"),
-          ]);
-
-          attachSearchAutocomplete(searchInput, {
-            onSelect(result) {
-              activateSearchState();
-
-              if (result.type === "athlete") {
-                window.location.href = buildAthleteProfileHref(result);
-                return;
-              }
-
-              if (result.type === "school") {
-                if (result.schoolId) {
-                  window.location.href = `stats.html?school=${encodeURIComponent(result.schoolId)}`;
-                  return;
-                }
-
-                const schoolQuery = result.title || result.query || "";
-                window.location.href = `stats.html${schoolQuery ? `?q=${encodeURIComponent(schoolQuery)}` : ""}`;
-                return;
-              }
-
-              window.location.href = `search.html?q=${encodeURIComponent(result.query || result.title || "")}`;
-            },
-          });
+          const { attachSearchAutocomplete } = await import("./components/searchAutocomplete.js");
+          attachSearchAutocomplete(searchInput);
         } catch (error) {
           console.error("Homepage search enhancements unavailable.", error);
         }
