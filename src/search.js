@@ -1,3 +1,4 @@
+import { findSportMatches, schoolHref } from "./archiveCatalog.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { attachSearchAutocomplete } from "./components/searchAutocomplete.js";
 import {
@@ -12,6 +13,9 @@ const searchForm = document.getElementById("publicSearchForm");
 const statusLine = document.getElementById("searchStatus");
 const athletesContainer = document.getElementById("athleteResults");
 const schoolsContainer = document.getElementById("schoolResults");
+const sportsContainer = document.getElementById("sportResults");
+const sportsPanel = document.getElementById("searchSportsPanel");
+let requestId = 0;
 
 let debounceId = null;
 
@@ -45,30 +49,7 @@ searchForm.addEventListener("submit", (event) => {
   runSearch(query);
 });
 
-attachSearchAutocomplete(searchInput, {
-  onSelect(result) {
-    if (result.type === "athlete") {
-      window.location.href = buildAthleteProfileHref(result);
-      return;
-    }
-
-    if (result.type === "school") {
-      if (result.schoolId) {
-        window.location.href = `stats.html?school=${encodeURIComponent(result.schoolId)}`;
-        return;
-      }
-
-      const schoolQuery = result.title || result.query || "";
-      window.location.href = `stats.html${schoolQuery ? `?q=${encodeURIComponent(schoolQuery)}` : ""}`;
-      return;
-    }
-
-    const query = result.query || result.title || "";
-    searchInput.value = query;
-    setQueryInUrl(query);
-    runSearch(query);
-  },
-});
+attachSearchAutocomplete(searchInput);
 
 function setQueryInUrl(query) {
   const url = new URL(window.location.href);
@@ -81,6 +62,12 @@ function setQueryInUrl(query) {
 }
 
 async function runSearch(query) {
+  const currentRequest = ++requestId;
+  const sports = findSportMatches(query);
+  sportsPanel.hidden = !sports.length;
+  sportsContainer.innerHTML = sports.map(sport =>
+    `<a class="public-result-card public-link-card" href="${escapeHtml(sport.href)}"><h3>${escapeHtml(sport.title)}</h3></a>`
+  ).join("");
   if (!query) {
     statusLine.textContent = "Type a name, school, sport, or season.";
     renderEmptyState();
@@ -91,6 +78,7 @@ async function runSearch(query) {
 
   try {
     const rows = await fetchPublicSearchRows(query, { limit: 90 });
+    if (currentRequest !== requestId) return;
     const athleteRows = groupAthleteSearchResults(rows, { query, limit: 12 });
     const schoolRows = groupSchoolSearchResults(rows, { limit: 12 });
 
@@ -98,6 +86,7 @@ async function runSearch(query) {
     renderAthletes(athleteRows);
     renderSchools(schoolRows);
   } catch (error) {
+    if (currentRequest !== requestId) return;
     console.error(error);
     statusLine.textContent = "Could not run search right now.";
     renderErrorState();
@@ -138,7 +127,7 @@ function renderSchools(rows) {
       const sports = row.sports.length ? row.sports.join(", ") : "No sports yet";
       const seasons = row.seasonRange || "No seasons yet";
       const href = row.schoolId
-        ? `stats.html?school=${encodeURIComponent(row.schoolId)}`
+        ? schoolHref(row.schoolId)
         : `stats.html?q=${encodeURIComponent(row.school)}`;
 
       return `

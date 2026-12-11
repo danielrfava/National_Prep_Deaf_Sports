@@ -7,6 +7,7 @@ import {
   extractAthleteNameCandidates,
   fetchAthleteProfileRows,
 } from "./services/publicEntityService.js";
+import { completeFootballStatRow, normalizeFootballStatRow } from "./footballStats.js";
 import { normalizeSportKey } from "./sportContext.js";
 
 mountPublicTopNav({ active: "search" });
@@ -17,7 +18,7 @@ const SPORT_SUMMARY_FIELDS = {
   softball: ["H", "RBI", "HR", "SB"],
   baseball: ["H", "RBI", "HR", "SB"],
   soccer: ["G", "A", "SOG", "GP"],
-  football: ["TD", "YDS", "Tackles", "GP"],
+  football: ["PASS_YDS", "RUSH_YDS", "Tackles", "GP"],
 };
 const SPORT_LABELS = {
   baseball: "Baseball",
@@ -160,7 +161,8 @@ function mergeSportSeasonRows(rows, requestedName) {
       item.grade = grade;
     }
 
-    Object.entries(row.stat_row || {}).forEach(([statKey, value]) => {
+    const stats = sport === "football" ? normalizeFootballStatRow(row.stat_row || {}) : row.stat_row;
+    Object.entries(stats || {}).forEach(([statKey, value]) => {
       if (value !== null && value !== undefined && value !== "") {
         item.stats[statKey] = value;
       }
@@ -177,7 +179,7 @@ function mergeSportSeasonRows(rows, requestedName) {
       school: item.school,
       season: item.season,
       sport: item.sport,
-      stats: item.stats,
+      stats: item.sport === "football" ? completeFootballStatRow(item.stats) : item.stats,
     }))
     .sort((left, right) => {
       if (left.sport !== right.sport) {
@@ -479,7 +481,7 @@ function buildSeasonTableData(sport, stats) {
     .map((label) => {
       const value = getStatDisplayValue(stats, label, sport);
       if (!value || value === "N/A") return null;
-      return [label, value];
+      return [sport === "football" ? friendlyStatLabel(label) : label, value];
     })
     .filter(Boolean);
 
@@ -491,7 +493,7 @@ function buildSeasonTableData(sport, stats) {
   }
 
   const fallbackEntries = Object.entries(stats || {})
-    .filter(([key]) => !isMetadataKey(key))
+    .filter(([key]) => !isMetadataKey(key) && (sport !== "football" || normalizeStatKey(key) !== "YDS"))
     .slice(0, 8)
     .map(([key, value]) => [key, normalizeStatValue(value)]);
 
@@ -510,6 +512,9 @@ function buildSeasonTableData(sport, stats) {
 
 function getStatDisplayValue(stats, field, sport) {
   const numeric = getStatNumericValue(stats, field, sport);
+  if (sport === "football" && ["PASS_YDS", "RUSH_YDS"].includes(field)) {
+    return Object.hasOwn(stats || {}, field) ? formatSummaryValue(field, numeric) : "";
+  }
   if (numeric <= 0 && !shouldAllowZeroValue(field)) {
     return "";
   }
@@ -557,12 +562,6 @@ function getStatNumericValue(stats, field, sport) {
     const hits = getDirectNumericStat(normalized, ["H", "Hits"]);
     const atBats = getDirectNumericStat(normalized, ["AB", "At Bats"]);
     return atBats > 0 ? hits / atBats : 0;
-  }
-  if (field === "YDS" && sport === "football") {
-    return (
-      getDirectNumericStat(normalized, ["YDS", "Pass Yds", "Rush Yds", "Rec YDS"]) ||
-      0
-    );
   }
 
   return 0;
@@ -645,7 +644,7 @@ function getPreferredColumnsForSport(sport) {
   const key = normalizeSport(sport);
   const map = {
     basketball: ["GP", "PTS", "REB", "AST", "STL", "BLK", "FG%", "FT%"],
-    football: ["GP", "YDS", "TD", "Tackles", "INT"],
+    football: ["GP", "PASS_YDS", "RUSH_YDS", "PASS_TD", "RUSH_TD", "Tackles", "INT"],
     volleyball: ["GP", "K", "DIG", "AST", "BLK", "ACE"],
     baseball: ["GP", "AVG", "AB", "H", "HR", "RBI"],
     softball: ["GP", "AVG", "AB", "H", "HR", "RBI"],
@@ -666,7 +665,7 @@ function getStatAliases(label) {
     BLK: ["BLK", "BLOCKS"],
     "FG%": ["FGPCT", "FGPERCENT", "FG"],
     "FT%": ["FTPCT", "FTPERCENT", "FT"],
-    YDS: ["YDS", "PASSYDS", "RUSHYDS", "RECYDS", "PASSINGYARDS", "RUSHINGYARDS"],
+    YDS: ["YDS"],
     TD: ["TD", "TOUCHDOWNS"],
     TACKLES: ["TACKLES", "TCK", "TOTTKL"],
     INT: ["INT", "INTERCEPTIONS"],
@@ -862,6 +861,10 @@ function friendlyStatLabel(field) {
     TD: "Touchdowns",
     TACKLES: "Tackles",
     YDS: "Yards",
+    PASSYDS: "Passing Yards",
+    RUSHYDS: "Rushing Yards",
+    PASSTD: "Passing Touchdowns",
+    RUSHTD: "Rushing Touchdowns",
   };
 
   return map[normalizeStatKey(field)] || field;
@@ -873,6 +876,12 @@ function getSportLabel(sport) {
 
 function inferFieldFromRankingLabel(label, sport) {
   const normalized = normalizeStatKey(label);
+  if (sport === "football" && normalized.includes("YARD")) {
+    if (normalized.includes("PASS")) return "PASS_YDS";
+    if (normalized.includes("RUSH")) return "RUSH_YDS";
+    return "";
+  }
+
   const keywordMap = [
     ["POINT", "PTS"],
     ["REBOUND", "REB"],
