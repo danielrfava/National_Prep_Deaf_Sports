@@ -6,7 +6,9 @@ export const ISD_PREVIEW = isPreview ? {
     "id": "isd",
     "full_name": "Indiana School for the Deaf",
     "short_name": "ISD",
-    "division": "d1"
+    "division": "d1",
+    "mascot": "Orioles",
+    "colors": "Orange and Black"
   },
   "record": {
     "school_name": "Indiana School for the Deaf",

@@ -193,3 +193,30 @@
   #standings .archive-table :is(th, td) { padding-inline: .45rem; }
   .archive-table tbody th[scope="row"] { min-width: 11rem; }
 }
+
+.school-masthead {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 3vw, 1.75rem);
+}
+
+.school-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: clamp(3.8rem, 11vw, 7rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--archive-rule);
+  border-radius: 50%;
+  color: var(--archive-accent);
+  font-size: clamp(.95rem, 3vw, 1.65rem);
+  font-weight: 800;
+}
+
+.school-mark img { width: 82%; height: 82%; object-fit: contain; }
+#schoolColors { color: var(--archive-accent); font-size: .875rem; }
+.archive-page .archive-missing { color: #b6aa9b; font-style: italic; }
+
+@media (max-width: 520px) {
+  .school-masthead h1 { overflow-wrap: anywhere; }
+}

@@ -1,3 +1,4 @@
+import { downloadEvidence } from "../portal/archiveEvidence.js";
 import { supabase } from "../supabaseClient.js";
 import { runBaseballSoftballAudit } from "./baseballSoftballAudit.js";
 import { runBasketballAudit } from "./basketballAudit.js";
@@ -22,13 +23,16 @@ const SCOPE_LABELS = Object.freeze({
   export_file: "Export File",
   game_boxscore: "Game Box Score",
   game_submission: "Game Submission",
-  pdf_review: "PDF Review",
+  pdf_review: "Archive evidence",
   season_sheet: "Season Stats",
 });
 
 let currentUser = null;
 let pendingUsers = [];
 let pendingSubmissions = [];
+let archivedSources = [];
+const archiveList = document.querySelector("#archivedSources");
+const submissionsSelect = "id, created_at, game_date, sport, gender, location, home_team_id, away_team_id, home_score, away_score, submission_method, status, original_data, submitted_by, submitter_school_id, game_data, user_profiles!submitted_by(full_name, school_name, email)";
 let rejectContext = null;
 let isDashboardLoading = false;
 
@@ -87,6 +91,8 @@ function bindEvents() {
   });
   elements.pendingUsersContainer?.addEventListener("click", handlePendingUsersClick);
   elements.submissionsContainer?.addEventListener("click", handleSubmissionActionsClick);
+  archiveList.addEventListener("toggle", () => { if (archiveList.open) loadArchivedSources(); });
+  archiveList.addEventListener("click", handleSubmissionActionsClick);
   elements.rejectForm?.addEventListener("submit", handleReject);
   elements.cancelRejectBtn?.addEventListener("click", closeRejectModal);
   elements.rejectModal?.addEventListener("click", (event) => {
@@ -442,9 +448,7 @@ async function fetchPendingUsers() {
 async function fetchPendingSubmissions() {
   const { data, error } = await supabase
     .from("game_submissions")
-    .select(
-      "id, created_at, game_date, sport, gender, location, home_team_id, away_team_id, home_score, away_score, submission_method, status, original_data, submitter_school_id, game_data, user_profiles!submitted_by(full_name, school_name, email)"
-    )
+    .select(submissionsSelect)
     .eq("status", "pending")
     .order("created_at", { ascending: true });
 
@@ -453,6 +457,19 @@ async function fetchPendingSubmissions() {
   }
 
   return data || [];
+}
+
+async function loadArchivedSources() {
+  const list = archiveList.querySelector(".review-stack");
+  list.textContent = "Loading archived sources…";
+  const { data, error } = await supabase.from("game_submissions").select(submissionsSelect)
+    .eq("status", "archived").order("reviewed_at", { ascending: false }).limit(50);
+  archivedSources = data || [];
+  if (error || !archivedSources.length) {
+    list.textContent = error ? "Archived sources are temporarily unavailable." : "No sources have been archived yet.";
+    return;
+  }
+  list.innerHTML = archivedSources.map(renderSubmissionCard).join("");
 }
 
 function sortSchoolAccessQueue(rows) {
@@ -711,12 +728,21 @@ function renderPendingSubmissions() {
     return;
   }
 
-  elements.submissionsContainer.innerHTML = pendingSubmissions.map(renderSubmissionCard).join("");
+  const archive = pendingSubmissions.filter(submission => buildSubmissionReviewModel(submission).type === "pdf_review");
+  const structured = pendingSubmissions.filter(submission => !archive.includes(submission));
+  elements.submissionsContainer.innerHTML = [
+    ["Stats for publication review", structured],
+    ["Archive sources for transcription", archive],
+  ].filter(([, rows]) => rows.length).map(([title, rows]) =>
+    `<h3>${title}</h3>${rows.map(renderSubmissionCard).join("")}`
+  ).join("");
 }
 
 function renderSubmissionCard(submission) {
   const model = buildSubmissionReviewModel(submission);
   const submitter = submission.user_profiles || {};
+  const evidence = model.type === "pdf_review";
+  const archived = submission.status === "archived";
 
   return `<article class="review-card" data-submission-id="${escapeHtmlAttr(submission.id)}">
     <div class="review-header">
@@ -728,12 +754,12 @@ function renderSubmissionCard(submission) {
           )} | Submitted: ${escapeHtml(displayDate(submission.created_at, true))}
         </p>
       </div>
-      <span class="status-chip ${model.canApprove ? "pending" : "danger"}">${
-        model.canApprove ? "Ready" : "Blocked"
+      <span class="status-chip ${model.canApprove || evidence ? "pending" : "danger"}">${
+        evidence ? archived ? "Archived" : "Source review" : model.canApprove ? "Ready" : "Blocked"
       }</span>
     </div>
 
-    <div class="pill-row">
+    ${evidence ? "" : `<div class="pill-row">
       <span class="meta-pill">${escapeHtml(model.typeLabel)}</span>
       <span class="meta-pill">Method: ${escapeHtml(model.methodLabel)}</span>
       <span class="meta-pill">Scope: ${escapeHtml(model.scopeLabel)}</span>
@@ -755,27 +781,28 @@ function renderSubmissionCard(submission) {
           : [],
         "ok"
       )}
-    </div>
+    </div>`}
 
     <div class="preview-block">
-      <p class="section-kicker">Submission Preview</p>
-      <p class="review-note">Parsed rows preview</p>
+      <p class="section-kicker">${evidence ? "Original source" : "Submission Preview"}</p>
+      ${evidence ? "" : '<p class="review-note">Parsed rows preview</p>'}
       ${renderSubmissionPreview(model)}
     </div>
 
-    <div class="preview-block">
+    ${evidence ? "" : `<div class="preview-block">
       <p class="section-kicker">Publish Output</p>
       <p class="review-note">What approval will attempt to write to live records.</p>
       ${renderPublishOutput(model)}
-    </div>
+    </div>`}
 
     <div class="action-buttons">
-      <button class="btn btn-approve" type="button" data-action="approve-submission" ${
+      ${evidence ? (model.evidencePath ? `<button class="btn btn-approve" type="button" data-action="download-evidence">Download original</button>
+        ${archived ? "" : '<button class="btn" type="button" data-action="archive-evidence">Mark source archived</button>'}` : "") : `<button class="btn btn-approve" type="button" data-action="approve-submission" ${
         model.canApprove ? "" : "disabled"
       }>
         ${model.canApprove ? "Approve and Publish" : "Review Only"}
-      </button>
-      <button class="btn btn-reject" type="button" data-action="reject-submission">Reject Submission</button>
+      </button>`}
+      ${archived ? "" : '<button class="btn btn-reject" type="button" data-action="reject-submission">Return to school</button>'}
     </div>
   </article>`;
 }
@@ -801,16 +828,14 @@ function renderSubmissionPreview(model) {
   if (model.type === "pdf_review") {
     return `
       <div class="detail-grid">
-        ${renderDetailCard("PDF Type", model.pdfTypeLabel)}
-        ${renderDetailCard("Season Hint", model.seasonsLabel)}
-        ${renderDetailCard("Players Parsed", String(model.players.length))}
-        ${renderDetailCard("Route Label", model.routeLabel)}
+        ${renderDetailCard("Original file", model.evidenceName || "Unavailable")}
+        ${renderDetailCard("Sport", model.sportLabel)}
+        ${renderDetailCard("Season", model.seasons.length ? model.seasonsLabel : "Year unknown")}
+        ${renderDetailCard("Source or notes", model.evidenceNote || "None provided")}
       </div>
-      ${
-        model.players.length
-          ? renderPlayerPreviewTable(model.players, { statColumns: model.previewStatColumns, maxRows: 8 })
-          : '<div class="empty-state">No parsed player rows are attached to this PDF intake yet.</div>'
-      }
+      <p class="review-note">${model.evidencePath
+        ? "Download the original for verification and transcription. Send the verified rows through the spreadsheet or box-score form for separate publication review."
+        : "This older entry has no original file attached. Ask the school to resubmit the clipping or scan."}</p>
     `;
   }
 
@@ -1005,7 +1030,9 @@ function buildSubmissionReviewModel(submission) {
     matchupTeamsLabel: hasMatchup ? `${firstGame.homeTeam} vs ${firstGame.awayTeam}` : "Not detected",
     methodLabel: buildMethodLabel(submission.submission_method),
     players,
-    pdfTypeLabel: String(parseReview.pdf_type || "Not detected"),
+    evidencePath: parseReview.evidence_path,
+    evidenceName: parseReview.file_name,
+    evidenceNote: parseReview.evidence_note,
     previewStatColumns: recognizedStatColumns,
     publishOutput,
     routeLabel,
@@ -1033,7 +1060,7 @@ function buildSubmissionReviewModel(submission) {
     }),
     title:
       type === "pdf_review"
-        ? `${sportLabel} PDF Review`
+        ? `${sportLabel} archive evidence`
         : type === "individual_stats"
         ? `${sportLabel} Season Stats Upload`
         : hasMatchup
@@ -1093,7 +1120,7 @@ function determineSubmissionType(scope, uploadLane, parseReview, players, games)
 function formatSubmissionTypeLabel(type) {
   switch (type) {
     case "pdf_review":
-      return "PDF Review Submission";
+      return "Archive Evidence";
     case "individual_stats":
       return "Individual Season Stats";
     case "schedule_results":
@@ -1267,6 +1294,11 @@ function buildSubmissionBlockingReasons({
     if (confidenceValue !== null && confidenceValue < 65) {
       reasons.push("Parse confidence is too low for blind approval.");
     }
+  }
+
+  if (["schedule_results", "game_boxscore", "text_boxscore"].includes(type) &&
+      !games.some(game => game.date && game.date !== "Not detected")) {
+    reasons.push("Add the game date before publishing a matchup.");
   }
 
   if (type === "schedule_results") {
@@ -1513,11 +1545,13 @@ function collectMissingRequiredFields(parseReview) {
 }
 
 function parseConfidenceValue(value) {
+  if (value == null || String(value).trim() === "") return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }
 
 function parseScoreValue(value) {
+  if (value == null || String(value).trim() === "") return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }
@@ -1600,6 +1634,33 @@ async function handleSubmissionActionsClick(event) {
 
   const submissionId = card.dataset.submissionId;
   if (!submissionId) {
+    return;
+  }
+
+  if (["download-evidence", "archive-evidence"].includes(button.dataset.action)) {
+    const submission = [...pendingSubmissions, ...archivedSources].find(item => item.id === submissionId);
+    if (!submission || buildSubmissionReviewModel(submission).type !== "pdf_review") return;
+    if (button.dataset.action === "archive-evidence" &&
+        !confirm("Mark this source archived? It will remain private and no records will be published.")) return;
+    button.disabled = true;
+    try {
+      if (button.dataset.action === "download-evidence") {
+        await downloadEvidence(submission);
+      } else {
+        const { data, error } = await supabase.from("game_submissions")
+          .update({ status: "archived", reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() })
+          .eq("id", submissionId).eq("status", "pending")
+          .filter("game_data->>submission_scope", "eq", "pdf_review").select("id");
+        if (error) throw error;
+        if (!data?.length) throw new Error("This source was already reviewed. Refresh the queue.");
+        await loadDashboard();
+        if (archiveList.open) await loadArchivedSources();
+      }
+    } catch (error) {
+      alert(error.message || "Could not complete the source review action.");
+    } finally {
+      button.disabled = false;
+    }
     return;
   }
 
@@ -1860,7 +1921,7 @@ async function handleReject(event) {
 }
 
 async function rejectSubmission(submissionId, reason) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("game_submissions")
     .update({
       rejection_reason: reason,
@@ -1868,11 +1929,12 @@ async function rejectSubmission(submissionId, reason) {
       reviewed_by: currentUser.id,
       status: "rejected",
     })
-    .eq("id", submissionId);
+    .eq("id", submissionId).eq("status", "pending").select("id");
 
   if (error) {
     throw error;
   }
+  if (!data?.length) throw new Error("This submission was already reviewed. Refresh the queue.");
 }
 
 async function rejectUserRequest(userId, reason) {

@@ -22,7 +22,7 @@ export function archiveDivision(value) {
 }
 
 export async function getArchiveSchools() {
-  const schools = await getRows(supabase.from("schools").select("id,full_name,short_name,division,conference,city,state").order("full_name"));
+  const schools = await getRows(supabase.from("schools").select("id,full_name,short_name,division,conference,city,state,mascot,colors,logo_path").order("full_name"));
   if (ISD_PREVIEW && !schools.some(school => school.id === ISD_PREVIEW.school.id)) return [...schools, ISD_PREVIEW.school];
   return schools;
 }

@@ -39,7 +39,6 @@ export async function formatForSupabase(parsedData, metadata) {
     game_date: formatDate(parsedData?.game?.date),
     sport: normalizedSport,
     gender: parsedGender,
-    sport_variant: footballFormat,
 
     home_team_id: homeSchoolId,
     away_team_id: awaySchoolId,
@@ -181,17 +180,9 @@ function getSchoolIdFromName(schoolName) {
 }
 
 function formatDate(dateStr) {
-  if (!dateStr) return new Date().toISOString().split("T")[0];
-
-  try {
-    const date = new Date(dateStr);
-    if (Number.isNaN(date.getTime())) {
-      return new Date().toISOString().split("T")[0];
-    }
-    return date.toISOString().split("T")[0];
-  } catch {
-    return new Date().toISOString().split("T")[0];
-  }
+  if (!dateStr) return null;
+  const date = new Date(dateStr);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
 export async function submitToSupabase(formattedData) {

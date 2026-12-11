@@ -10,12 +10,22 @@
   <body class="public-page archive-shell">
     <header data-public-nav></header>
     <main class="public-main archive-page">
-        <header class="archive-masthead"><h1 id="schoolTitle">School archive</h1><p id="schoolDetails"></p></header>
+        <header class="archive-masthead school-masthead">
+          <div id="schoolMark" class="school-mark" aria-hidden="true" hidden>
+            <span id="schoolInitials"></span>
+            <img id="schoolLogo" alt="" hidden referrerpolicy="no-referrer" />
+          </div>
+          <div>
+            <h1 id="schoolTitle">School archive</h1><p id="schoolDetails"></p>
+            <p id="schoolColors" hidden></p>
+          </div>
+        </header>
         <nav id="schoolSports" class="archive-switches" aria-label="School sports" hidden></nav>
         <section class="archive-section" aria-labelledby="schoolSeasonTitle">
           <h2 id="schoolSeasonTitle">Season record</h2>
           <div class="archive-controls"><label>Season<select id="schoolSeason"></select></label></div>
           <p id="schoolStatus" role="status"></p><div id="schoolRecord"></div>
+          <p class="archive-missing" id="schoolContribution" hidden><a class="archive-text-link" href="./portal/submit-game.html">School staff can submit records for this archive.</a></p>
           <div class="archive-source-list"><a class="archive-text-link" id="schoolResearch" href="./stats.html">Research player records</a>
           <a class="archive-text-link" href="./schools.html">Browse schools</a></div>
         </section>
