@@ -3,6 +3,7 @@ import { communityRequest, previewHost } from "./communityClient.js";
 const form = document.querySelector("[data-community-form]");
 const mode = document.querySelector("#communityMode");
 const status = document.querySelector("#communityStatus");
+const responseTime = document.querySelector("#responseTime").textContent;
 const params = new URLSearchParams(location.search);
 const kind = form.dataset.communityForm;
 const demo = previewHost && params.get("sample") === "1";
@@ -76,9 +77,10 @@ form.addEventListener("submit", async event => {
   button.disabled = true;
   try {
     const result = await communityRequest({ method: "POST", body: { id: requestId, kind, payload }, demo });
-    status.textContent = demo
+    const confirmation = demo
       ? "Sample saved. Open the sample inbox to review it."
       : `Received for review. Reference ${result.id.slice(0, 8).toUpperCase()}.`;
+    status.textContent = `${confirmation} ${responseTime}`;
     form.reset();
     lastPayload = null;
   } catch (error) {
