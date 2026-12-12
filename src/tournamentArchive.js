@@ -1,9 +1,8 @@
 import { escapeHtml } from "./archiveUi.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
+import { TOURNAMENT_PAGES, tournamentHref } from "./tournamentPages.js";
 import { tournamentArchive } from "./tournamentArchiveData.js";
 import { bergStandings, gpsd2024Standings, wsbcBasketballGames, masonBasketballGames, bergMeetRecords, cssdMeetRecords } from "./tournamentEditionData.js";
-
-mountPublicTopNav({ active: "tournaments" });
 
 const index = document.querySelector("#tournamentIndex");
 const title = document.querySelector("#tournamentTitle");
@@ -12,8 +11,20 @@ const eventSelect = document.querySelector("#tournamentEvent");
 const editionSelect = document.querySelector("#tournamentEdition");
 const results = document.querySelector("#tournamentResults");
 const url = new URL(location.href);
-const series = tournamentArchive.find(item => item.id === url.searchParams.get("series"))
+const pathSeries = TOURNAMENT_PAGES.find(page =>
+  page.href.startsWith("tournament/") && `/${page.href}` === url.pathname.replace(/\/$/, ""))?.id;
+const series = tournamentArchive.find(item => item.id === (pathSeries || url.searchParams.get("series")))
   || tournamentArchive.find(item => item.id === "esdaa");
+
+mountPublicTopNav({ active: "tournaments", basePath: "/", tournament: pathSeries || "all" });
+
+if (pathSeries) {
+  document.title = `${series.title} | National Prep Deaf Sports`;
+  document.querySelector("#tournamentPageTitle").textContent = series.title;
+  const archiveLink = document.querySelector("#tournamentPageLink");
+  archiveLink.href = "/tournament-archive.html";
+  archiveLink.textContent = "All tournaments";
+}
 
 const descriptions = {
   "berg-seeger": "A national Deaf prep track and field meet named for Thomas O. Berg and Ruth T. Seeger.",
@@ -23,10 +34,10 @@ const descriptions = {
 };
 
 index.innerHTML = [...tournamentArchive].sort((a, b) => a.label.localeCompare(b.label)).map(item => {
-  const href = `?series=${encodeURIComponent(item.id)}#regionalResults`;
+  const href = `/${tournamentHref(item.id)}`;
   return `<a href="${href}"${item === series ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`;
 }).join("");
-title.textContent = series.title;
+title.textContent = pathSeries ? "Results and records" : series.title;
 overview.textContent = descriptions[series.id] || "";
 overview.hidden = !overview.textContent;
 
@@ -52,7 +63,8 @@ function chooseEvent(requestedYear) {
 function showResults() {
   const event = series.events.find(item => item.id === eventSelect.value);
   const year = editionSelect.value;
-  url.searchParams.set("series", series.id);
+  if (pathSeries) url.searchParams.delete("series");
+  else url.searchParams.set("series", series.id);
   url.searchParams.set("event", event.id);
   if (year) url.searchParams.set("year", year);
   else url.searchParams.delete("year");

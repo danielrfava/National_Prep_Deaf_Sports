@@ -48,7 +48,7 @@
 .archive-menu ul { display: grid; gap: .2rem; list-style: none; margin: .25rem 0; padding: 0 0 0 .95rem; }
 .archive-menu nav a, .archive-menu summary { min-height: 44px; padding: .7rem .6rem; border-radius: .35rem; color: inherit; cursor: pointer; }
 .archive-menu nav a { display: block; text-decoration: none; }
-.archive-menu nav > a, .archive-sports > summary { font-weight: 700; }
+.archive-menu nav > a, .archive-menu nav > details > summary { font-weight: 700; }
 .archive-menu nav a:hover, .archive-menu summary:hover, .archive-menu [aria-current="page"] { background: #20384b; }
 .archive-menu :focus-visible, .archive-menu-toggle:focus-visible { outline: 2px solid #56dec1; outline-offset: 2px; }
 

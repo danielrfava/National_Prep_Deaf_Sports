@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Deaf school tournament results, hosts, and championship coaches including CSSD, GPSD, Mason-Dixon, Western States, and Berg/Seeger." />
     <title>Tournament Archive | National Prep Deaf Sports</title>
-    <link rel="stylesheet" href="./styles.css" />
-    <link rel="stylesheet" href="./archive-pages.css" />
-    <link rel="stylesheet" href="./research-views.css" />
-    <link rel="stylesheet" href="./tournament-archive.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/archive-pages.css" />
+    <link rel="stylesheet" href="/research-views.css" />
+    <link rel="stylesheet" href="/tournament-archive.css" />
   </head>
   <body class="public-page archive-shell research-page tournament-ledger">
     <header data-public-nav></header>
     <main class="public-main archive-page research-main">
       <header class="archive-masthead research-masthead tournament-intro">
         <div>
-          <h1>Tournament archive</h1>
+          <h1 id="tournamentPageTitle">Tournament archive</h1>
           <p>Scores, champions, and meet records from Deaf school athletics.</p>
         </div>
-        <a class="archive-text-link" href="./tournaments.html">Clerc Classic scorebook</a>
+        <a class="archive-text-link" id="tournamentPageLink" href="/tournaments.html">Clerc Classic scorebook</a>
       </header>
       <section class="tournament-workspace" id="regionalResults" aria-label="Tournament records">
         <aside class="tournament-index">
@@ -44,8 +44,8 @@
       <section class="archive-section" id="wrestlingArchive" aria-labelledby="wrestlingTitle">
         <h2 id="wrestlingTitle">Wrestling</h2>
         <ul>
-          <li><a class="archive-text-link" href="?series=willigan&amp;event=wrestling#regionalResults">Willigan team champions</a></li>
-          <li><a class="archive-text-link" href="?series=esdaa&amp;event=wrestling#regionalResults">ESDAA / Open team results</a></li>
+          <li><a class="archive-text-link" href="/tournament/willigan?event=wrestling#regionalResults">Willigan team champions</a></li>
+          <li><a class="archive-text-link" href="/tournament/esdaa?event=wrestling#regionalResults">ESDAA / Open team results</a></li>
         </ul>
         <p>Wrestler season records track wins and losses across weight classes. Individual tournament results track the event, year, weight class, and finish, including places below third when the bracket records them.</p>
         <p>Individual season records and brackets are needed for this archive.</p>
@@ -53,13 +53,13 @@
       <section class="archive-section" id="sportHistory" aria-labelledby="sportHistoryTitle">
         <h2 id="sportHistoryTitle">Sports history</h2>
         <ul>
-          <li><a class="archive-text-link" href="?series=hoy&amp;event=softball#regionalResults">Hoy softball champions</a></li>
-          <li><a class="archive-text-link" href="?series=hoy&amp;event=baseball#regionalResults">Hoy baseball champions</a></li>
-          <li><a class="archive-text-link" href="./sport.html?sport=football&amp;tab=11-man">Football formats and the 11-on-11 archive</a></li>
+          <li><a class="archive-text-link" href="/tournament/hoy?event=softball#regionalResults">Hoy softball champions</a></li>
+          <li><a class="archive-text-link" href="/tournament/hoy?event=baseball#regionalResults">Hoy baseball champions</a></li>
+          <li><a class="archive-text-link" href="/sport.html?sport=football&amp;tab=11-man">Football formats and the 11-on-11 archive</a></li>
         </ul>
       </section>
     </main>
     <footer data-public-footer></footer>
-    <script type="module" src="./tournamentArchive.js"></script>
+    <script type="module" src="/tournamentArchive.js"></script>
   </body>
 </html>

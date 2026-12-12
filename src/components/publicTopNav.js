@@ -1,4 +1,5 @@
 import { SPORTS, sportsHref } from "../archiveCatalog.js";
+import { TOURNAMENT_PAGES } from "../tournamentPages.js";
 
 const FOOTER_ITEMS = [
   { key: "about", label: "About", href: "about.html" },
@@ -9,7 +10,7 @@ const FOOTER_ITEMS = [
   { key: "contact", label: "Contact", href: "contact.html" },
 ];
 
-export function mountPublicTopNav({ active = "search", footerActive = active, landing = false, basePath = "" } = {}) {
+export function mountPublicTopNav({ active = "search", footerActive = active, landing = false, basePath = "", tournament = "all" } = {}) {
   const host = document.querySelector("[data-public-nav]");
   const footer = document.querySelector("[data-public-footer]");
   if (footer) mountPublicFooter(footer, footerActive, basePath);
@@ -51,7 +52,11 @@ export function mountPublicTopNav({ active = "search", footerActive = active, la
           <summary>Sports</summary><ul>${sportLinks}</ul>
         </details>
         <a href="${basePath}schools.html"${active === "schools" ? ' aria-current="page"' : ""}>Schools</a>
-        <a href="${basePath}tournament-archive.html"${active === "tournaments" ? ' aria-current="page"' : ""}>Tournaments</a>
+        <details${active === "tournaments" ? " open" : ""}>
+          <summary>Tournaments</summary>
+          <ul>${TOURNAMENT_PAGES.map(page => `<li><a href="${basePath}${page.href}"${active === "tournaments" && page.id === tournament
+            ? ' aria-current="page"' : ""}>${page.label}</a></li>`).join("")}</ul>
+        </details>
         <a href="${basePath}stats.html"${active === "research" ? ' aria-current="page"' : ""}>Research</a>
       </nav>
     </dialog>`;
