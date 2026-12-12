@@ -1,3 +1,4 @@
+import { getISDBasketballCoaches } from "./isdCoachHistory.js";
 import { mountSchoolLeaderboard } from "./schoolLeaderboard.js";
 import { fetchSportsRecords } from "./services/sportsService.js";
 import { normalizeFootballFormat } from "./footballFormat.js";
@@ -78,7 +79,7 @@ if (!school) {
       const formats = { "8-man": "8 on 8", "6-man": "6 on 6", "11-man": "11 on 11 (archive)", unknown: "format unverified" };
       const label = sport === "football" ? `Football · ${formats[format]}` :
         `${gender ? (gender === "girls" ? "Girls " : "Boys ") : ""}${sportLabel}`;
-      competitions.set(key, { sport, gender, format, label, teams: new Map(), players: [], aliases: new Set() });
+      competitions.set(key, { sport, gender, format, label, teams: new Map(), players: [], aliases: new Set(), coaches: getISDBasketballCoaches(school.id, sport, gender) });
     }
     const competition = competitions.get(key);
     competition.aliases.add(row.sport);
@@ -87,6 +88,11 @@ if (!school) {
 
   for (const row of teamRows) group(row)?.teams.set(seasonKey(row.season), row);
   for (const row of playerRows) group(row)?.players.push({ ...row, season: seasonKey(row.season) });
+
+  if (school.id === "isd") {
+    group({ sport: "boys-basketball" });
+    group({ sport: "girls-basketball" });
+  }
 
   if (!competitions.size) {
     showMissingRecord(teams.status === "rejected" && players.status === "rejected"
@@ -114,11 +120,12 @@ if (!school) {
     function chooseSeason(initialSeason = "") {
       const selection = competitions.get(sportSelect.value);
       const seasonsWithData = new Set([...selection.teams.keys(), ...selection.players.map(row => row.season)].filter(Boolean));
-      const seasons = selectableSchoolSeasons(seasonsWithData);
+      const seasonsWithRecords = new Set([...seasonsWithData, ...Object.keys(selection.coaches)]);
+      const seasons = selectableSchoolSeasons(seasonsWithRecords);
       seasonSelect.replaceChildren(...seasons.map(season => new Option(
         `${displayArchiveSeason(season)}${seasonsWithData.has(season) ? "" : " · records needed"}`, season
       )));
-      const latest = seasons.find(season => seasonsWithData.has(season));
+      const latest = seasons.find(season => seasonsWithRecords.has(season));
       seasonSelect.value = seasons.includes(initialSeason) ? initialSeason : latest || seasons[0];
       seasonSelect.disabled = false;
       render();
@@ -129,6 +136,10 @@ if (!school) {
       const season = seasonSelect.value;
       const record = selection.teams.get(season);
       const current = ++revision;
+      const coach = selection.coaches[season] || (record?.coach_name ? { name: record.coach_name } : null);
+      const coachHost = document.querySelector("#schoolCoach");
+      coachHost.hidden = !coach;
+      coachHost.innerHTML = coach ? `Coach ${escapeHtml(coach.name)}${coach.source ? ` · ${sourceLink(coach.source, "John Harrell")}` : ""}` : "";
       const url = new URL(location.href);
       url.searchParams.set("sport", sportSelect.value);
       url.searchParams.set("season", season);
@@ -149,7 +160,6 @@ if (!school) {
       status.textContent = isPreview ? "Fall 2026 · verified 8-on-8 football results" : displayArchiveSeason(season);
       const ties = Number(record.public_ties || 0);
       recordHost.innerHTML = `<h3>${escapeHtml(record.public_wins)}–${escapeHtml(record.public_losses)}${ties ? `–${ties}` : ""}</h3>
-        ${record.coach_name ? `<p>Coach ${escapeHtml(record.coach_name)}</p>` : ""}
         ${isPreview ? `<p>${ISD_PREVIEW.yards.Passing.toLocaleString()} passing yards · ${ISD_PREVIEW.yards.Rushing.toLocaleString()} rushing yards</p>` : ""}
         ${sourceLink(record.source_url, "Season source")}`;
       gamesHost.classList.remove("archive-missing");

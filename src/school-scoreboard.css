@@ -58,3 +58,18 @@
   .school-scoreboard .archive-table :is(th, td) { padding: .65rem .45rem; }
   .school-scoreboard .school-leader-scroll { max-height: 59svh; }
 }
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+.school-scoreboard .school-masthead h1,
+.school-scoreboard .archive-section h2 {
+  font-family: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+.school-scoreboard .school-masthead h1 { font-size: clamp(2rem, 6vw, 4rem); }
