@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coach Résumé | National Prep Deaf Sports</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
+    <link rel="stylesheet" href="./research-views.css" />
+    <link rel="stylesheet" href="./school-scoreboard.css" />
+    <link rel="stylesheet" href="./coach.css" />
+  </head>
+  <body class="public-page archive-shell research-page school-scoreboard">
+    <header data-public-nav></header>
+    <main class="public-main archive-page research-main coach-page">
+      <header class="archive-masthead research-masthead school-masthead">
+        <div>
+          <p class="research-kicker">Coaching résumé</p>
+          <h1 id="coachName">ISD coaches</h1>
+          <p><a href="./school.html?school=isd">Indiana School for the Deaf</a></p>
+        </div>
+      </header>
+      <p id="coachStatus" role="status"></p>
+      <div id="coachResume" hidden>
+        <div id="coachPrograms" class="research-toolbar research-views" role="group" aria-label="Sport and team"></div>
+        <section class="archive-section" aria-labelledby="coachRecordTitle">
+          <h2 id="coachRecordTitle">ISD season records</h2>
+          <dl id="coachCareerRecord" class="coach-numbers"></dl>
+          <div id="coachSeasonRows"></div>
+        </section>
+        <section id="coachTitlesSection" class="archive-section" aria-labelledby="coachTitlesTitle">
+          <h2 id="coachTitlesTitle">Clerc Classic championships</h2>
+          <div id="coachTitles"></div>
+          <p><a href="./tournaments.html#coaches" class="archive-text-link">Clerc Classic coach leaderboard</a></p>
+        </section>
+      </div>
+      <nav aria-label="ISD coaches" class="archive-section">
+        <h2>ISD coaches</h2>
+        <ul id="coachDirectory"></ul>
+        <p><a class="archive-text-link" href="./stats.html?school=isd">Explore ISD athlete records</a></p>
+      </nav>
+    </main>
+    <footer data-public-footer></footer>
+    <script type="module" src="./coach.js"></script>
+  </body>
+</html>

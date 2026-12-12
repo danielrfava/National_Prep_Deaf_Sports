@@ -28,6 +28,7 @@ const coachHistory = {
     "02-03": "Keith Westhoelter",
     "01-02": "Keith Westhoelter",
     "00-01": "Keith Westhoelter",
+    "99-00": "Rusty Crace",
     "98-99": "Rusty Crace",
     "97-98": "Rusty Crace",
     "96-97": "Rusty Crace",

@@ -1,3 +1,4 @@
+import { isdCoachHref } from "./isdCoachResumes.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { escapeHtml, sourceLink } from "./archiveUi.js";
 
@@ -92,7 +93,10 @@ function mountDirectory(data) {
     const rows = coaches.map(coach => {
       const years = [...coach.titles].sort((a, b) => b.year - a.year);
       const titles = years.map(title => `<li>${title.year} · ${escape(eventName[title.event])} · ${escape(schoolName(title.school))}</li>`);
+      const isdTitle = years.find(title => title.school === "ISD" && ["boys", "girls"].includes(title.event));
+      const resume = isdTitle ? isdCoachHref(coach.name, "isd", isdTitle.event) : "";
       const details = `<details><summary>${escape(coach.name)}</summary><ul class="clerc-coach-titles">${titles.join("")}</ul>
+        ${resume ? `<p><a class="archive-text-link" href="${escape(resume)}">NPDS coach résumé</a></p>` : ""}
         ${sourceLink(`https://www.clercclassic.com/coach/?c=${encodeURIComponent(coach.slug)}`, "Clerc Classic coach profile")}</details>`;
       const events = [...new Set(years.map(title => eventName[title.event]))].join(", ");
       return row([details, years.length, escape(events), [...new Set(years.map(title => title.year))].join(", ")]);
@@ -126,7 +130,12 @@ function mountDirectory(data) {
   for (const item of data.editions) {
     edition.add(new Option(`${item.year} · ${item.edition}${item.podiums ? "" : " (upcoming)"}`, item.year));
   }
-  edition.value = data.editions.find(item => item.podiums).year;
+  const params = new URLSearchParams(location.search);
+  const requestedYear = Number(params.get("year"));
+  edition.value = data.editions.some(item => item.year === requestedYear)
+    ? requestedYear : data.editions.find(item => item.podiums).year;
+  const requestedEvent = params.get("event");
+  if (Object.hasOwn(eventName, requestedEvent)) event.value = requestedEvent;
   [[edition, renderEdition], [event, renderEdition], [coachEvent, renderCoaches], [standingsEvent, renderStandings],
     [recordsEvent, renderRecords], [recordType, renderRecords]].forEach(([control, render]) => control.addEventListener("change", render));
   renderEdition();
