@@ -1,8 +1,8 @@
 import { supabase } from "../supabaseClient.js";
 import { normalizePublicRecordRows } from "../publicRecordNormalizer.js";
 
-const SEARCH_ROW_SELECT_BASE = "id, school_id, school, sport, season, stat_row";
-const SEARCH_ROW_SELECT = "id, school_id, school, sport, sport_variant, season, stat_row";
+const SEARCH_ROW_SELECT_BASE = "id, school_id, school, sport, season, stat_row, history_url";
+const SEARCH_ROW_SELECT = "id, school_id, school, sport, sport_variant, season, stat_row, history_url";
 const CLASS_SUFFIX_PATTERN = /\s*\((fr|so|jr|sr)\)\s*$/i;
 const DISPLAY_NAME_KEYS = [
   "Athlete Full Name",

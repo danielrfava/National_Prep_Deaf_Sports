@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Deaf school tournament results, hosts, and championship coaches from ESDAA, GPSD, Mason-Dixon, Western States, Willigan, and Hoy." />
+    <title>Tournament Archive | National Prep Deaf Sports</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
+    <link rel="stylesheet" href="./research-views.css" />
+  </head>
+  <body class="public-page archive-shell research-page">
+    <header data-public-nav></header>
+    <main class="public-main archive-page research-main">
+      <header class="archive-masthead research-masthead">
+        <div>
+          <h1>Tournament archive</h1>
+          <p>Results and champions from Deaf school tournaments.</p>
+        </div>
+      </header>
+      <nav class="research-toolbar" aria-label="Tournament archives">
+        <a class="archive-text-link" href="./tournaments.html">Clerc Classic scorebook</a>
+        <a class="archive-text-link" href="#regionalResults">Regional and national results</a>
+        <a class="archive-text-link" href="#wrestlingArchive">Wrestling</a>
+        <a class="archive-text-link" href="#sportHistory">Sports history</a>
+      </nav>
+      <section class="archive-section" id="regionalResults" aria-labelledby="regionalTitle">
+        <h2 id="regionalTitle">Regional and national results</h2>
+        <div class="archive-controls">
+          <label for="tournamentSeries">Tournament <select id="tournamentSeries"></select></label>
+          <label for="tournamentEvent">Event <select id="tournamentEvent"></select></label>
+        </div>
+        <div id="tournamentResults" aria-live="polite"></div>
+      </section>
+      <section class="archive-section" id="wrestlingArchive" aria-labelledby="wrestlingTitle">
+        <h2 id="wrestlingTitle">Wrestling</h2>
+        <ul>
+          <li><a class="archive-text-link" href="?series=willigan&amp;event=wrestling#regionalResults">Willigan team champions</a></li>
+          <li><a class="archive-text-link" href="?series=esdaa&amp;event=wrestling#regionalResults">ESDAA / Open team results</a></li>
+        </ul>
+        <p>Wrestler season records track wins and losses across weight classes. Individual tournament results track the event, year, weight class, and finish, including places below third when the bracket records them.</p>
+        <p>Individual season records and brackets are needed for this archive.</p>
+      </section>
+      <section class="archive-section" id="sportHistory" aria-labelledby="sportHistoryTitle">
+        <h2 id="sportHistoryTitle">Sports history</h2>
+        <ul>
+          <li><a class="archive-text-link" href="?series=hoy&amp;event=softball#regionalResults">Hoy softball champions</a></li>
+          <li><a class="archive-text-link" href="?series=hoy&amp;event=baseball#regionalResults">Hoy baseball champions</a></li>
+          <li><a class="archive-text-link" href="./sport.html?sport=football&amp;tab=11-man">Football formats and the 11-on-11 archive</a></li>
+        </ul>
+      </section>
+    </main>
+    <footer data-public-footer></footer>
+    <script type="module" src="./tournamentArchive.js"></script>
+  </body>
+</html>

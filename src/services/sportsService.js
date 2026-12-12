@@ -3,8 +3,8 @@ import { normalizeFootballFormat } from "../footballFormat.js";
 import { normalizePublicRecordRows } from "../publicRecordNormalizer.js";
 import { normalizeSportKey, resolveSportContext } from "../sportContext.js";
 
-const RECORD_SELECT_BASE = "id, school_id, school, sport, season, stat_row";
-const RECORD_SELECT = "id, school_id, school, sport, sport_variant, season, stat_row";
+const RECORD_SELECT_BASE = "id, school_id, school, sport, season, stat_row, history_url";
+const RECORD_SELECT = "id, school_id, school, sport, sport_variant, season, stat_row, history_url";
 const METADATA_SELECT_BASE = "id, school_id, school, sport, season";
 const PUBLIC_QUERY_PAGE_SIZE = 1000;
 const PUBLIC_SPORT_OPTIONS = Object.freeze([
