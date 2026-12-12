@@ -93,6 +93,6 @@ if (!profile) {
     }
     titlesHost.innerHTML = `<p>${titles.length} ${titles.length === 1 ? "title" : "titles"} with ISD</p>
       <ul class="coach-titles">${titles.map(item => `<li><a class="archive-text-link" href="./tournaments.html?year=${item.year}&amp;event=${event}#editions">${item.year}</a></li>`).join("")}</ul>
-      <p>${sourceLink(`https://www.clercclassic.com/coach/?c=${encodeURIComponent(tournament.slug)}`, "Official Clerc Classic coach profile")}</p>`;
+      <p class="archive-source-credit">Source credit · Clerc Classic record book</p>`;
   }
 }

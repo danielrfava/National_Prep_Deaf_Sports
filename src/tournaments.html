@@ -7,27 +7,34 @@
     <title>Clerc Classic Tournament Records | National Prep Deaf Sports</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./archive-pages.css" />
+    <link rel="stylesheet" href="./research-views.css" />
     <link rel="stylesheet" href="./tournaments.css" />
   </head>
-  <body class="public-page archive-shell">
+  <body class="public-page archive-shell research-page tournament-scorebook">
     <header data-public-nav></header>
-    <main class="public-main archive-page clerc-page">
-      <header class="archive-masthead">
-        <p class="clerc-section-label">Tournaments</p>
-        <h1>Clerc Classic</h1>
-        <p>Boys and girls basketball, cheer, and the schools and coaches behind the tournament since 2000.</p>
-        <p class="clerc-next"><strong>Next edition · XXV</strong> <a href="https://www.clercclassic.com/xxv/">January 14–16, 2027 · Model Secondary School for the Deaf, Washington, D.C.</a></p>
+    <main class="public-main archive-page research-main clerc-page">
+      <header class="archive-masthead research-masthead clerc-masthead">
+        <div>
+          <p class="research-kicker">NPDS Tournament Archive</p>
+          <h1>Clerc Classic</h1>
+          <p>Basketball and cheer results, championship coaches, and records since 2000.</p>
+        </div>
+        <aside class="clerc-next" aria-label="Next edition">
+          <strong>Next edition · XXV</strong>
+          <span>January 14–16, 2027</span>
+          <span>Model Secondary School for the Deaf<br />Washington, D.C.</span>
+        </aside>
       </header>
-      <nav class="archive-switches" aria-label="Clerc Classic sections">
-        <a href="#editions">By year</a>
-        <a href="#coaches">Coach championships</a>
+      <nav class="research-toolbar clerc-navigation" aria-label="Clerc Classic sections">
+        <a href="#editions">Results</a>
+        <a href="#coaches">Coaches</a>
         <a href="#standings">School records</a>
-        <a href="#records">Basketball records</a>
+        <a href="#records">Record book</a>
       </nav>
       <p id="clercStatus" role="status">Loading tournament records…</p>
       <div id="clercContent" hidden>
         <section id="editions" class="archive-section" aria-labelledby="editionsTitle">
-          <h2 id="editionsTitle">Tournament results by year</h2>
+          <h2 id="editionsTitle">Edition scorebook</h2>
           <div class="archive-controls">
             <label>Edition <select id="clercEdition"></select></label>
             <label>Event <select id="clercEvent">
@@ -76,17 +83,7 @@
           <div id="clercRecords"></div>
         </section>
       </div>
-      <section class="archive-section clerc-sources" aria-labelledby="sourcesTitle">
-        <h2 id="sourcesTitle">Clerc Classic sources</h2>
-        <ul>
-          <li><a href="https://www.clercclassic.com/archive/">Tournament archive</a></li>
-          <li><a href="https://www.clercclassic.com/records/">Record book</a></li>
-          <li><a href="https://www.clercclassic.com/stats/">Live statistics</a></li>
-          <li><a href="https://www.clercclassic.com/boys/">Boys brackets and scores</a></li>
-          <li><a href="https://www.clercclassic.com/girls/">Girls brackets and scores</a></li>
-          <li><a href="https://www.clercclassic.com/cheer/">Cheer results</a></li>
-        </ul>
-      </section>
+      <p class="clerc-credit">Source credit · Clerc Classic tournament archive and record book. Basketball game scores on NPDS cover 2024–2026.</p>
     </main>
     <footer data-public-footer></footer>
     <script type="module" src="./tournaments.js"></script>

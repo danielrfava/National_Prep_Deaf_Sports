@@ -1,3 +1,6 @@
+import { archiveRankingMetrics, getAthleteArchiveRank } from "./athleteArchiveRanks.js";
+import { displayArchiveSeason } from "./archiveUi.js";
+import { footballFormatLabel, normalizeFootballFormat } from "./footballFormat.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import {
   chooseAthleteDisplayName,
@@ -8,7 +11,7 @@ import {
   fetchAthleteProfileRows,
 } from "./services/publicEntityService.js";
 import { completeFootballStatRow, normalizeFootballStatRow } from "./footballStats.js";
-import { normalizeSportKey } from "./sportContext.js";
+import { normalizeSportKey, resolveSportContext } from "./sportContext.js";
 
 mountPublicTopNav({ active: "search" });
 
@@ -140,15 +143,23 @@ function mergeSportSeasonRows(rows, requestedName) {
       cleanAthleteDisplayName(extractAthleteName(row.stat_row)) ||
       requestedName;
 
-    const key = `${sport}::${season}`;
+    const { genderKey: gender } = resolveSportContext(row.sport, row.gender);
+    const format = sport === "football" ? normalizeFootballFormat(row.sport_variant) : "";
+    const program = [sport, gender, format].filter(Boolean).join(":");
+    const schoolId = row.school_id || targetSchoolId;
+    const key = `${program}::${schoolId || school}::${season}`;
     if (!grouped.has(key)) {
       grouped.set(key, {
         athleteNames: [],
         grade: "",
         rankings: [],
         school,
+        schoolId,
         season,
         sport,
+        gender,
+        format,
+        program,
         stats: {},
       });
     }
@@ -177,6 +188,10 @@ function mergeSportSeasonRows(rows, requestedName) {
       grade: item.grade,
       rankings: dedupeRankingEntries(item.rankings),
       school: item.school,
+      schoolId: item.schoolId,
+      gender: item.gender,
+      format: item.format,
+      program: item.program,
       season: item.season,
       sport: item.sport,
       stats: item.sport === "football" ? completeFootballStatRow(item.stats) : item.stats,
@@ -193,20 +208,21 @@ function groupMergedRowsBySport(rows) {
   const grouped = new Map();
 
   rows.forEach((row) => {
-    if (!grouped.has(row.sport)) {
-      grouped.set(row.sport, []);
-    }
-    grouped.get(row.sport).push(row);
+    if (!grouped.has(row.program)) grouped.set(row.program, []);
+    grouped.get(row.program).push(row);
   });
 
   return Array.from(grouped.entries())
-    .map(([sport, seasons]) => {
+    .map(([program, seasons]) => {
+      const { sport, gender, format } = seasons[0];
       const orderedSeasons = [...seasons].sort((left, right) => compareSeasonsDescByYear(left.season, right.season));
       return {
         careerSummary: buildCareerSummary(sport, orderedSeasons),
         rankingHighlight: buildSportHighlight(sport, orderedSeasons),
         seasons: orderedSeasons,
-        sport,
+        sport, program, gender, format,
+        label: sport === "football" ? `Football · ${footballFormatLabel(format)}`
+          : gender ? `${gender === "girls" ? "Girls" : "Boys"} ${getSportLabel(sport).toLowerCase()}` : getSportLabel(sport),
       };
     })
     .sort(compareSportsBySchoolYear);
@@ -252,7 +268,7 @@ function buildSportHighlight(sport, seasons) {
       : `${best.label} ${best.rawValue}`;
     return {
       label: "Career Highlight",
-      value: `${totalText} | #${best.numericRank} all-time`,
+      value: `${totalText} | Source rank #${best.numericRank}`,
       meta: best.label ? `Strongest ranking category: ${best.label}` : best.season ? `Season ${best.season}` : "",
     };
   }
@@ -282,7 +298,7 @@ function renderProfile(profile) {
   athleteNameEl.textContent = profile.athleteName;
 
   activeSport = chooseDefaultSport(profile.sports, activeSport);
-  const sportsList = profile.sports.map((item) => getSportLabel(item.sport)).join(" | ");
+  const sportsList = profile.sports.map(item => item.label).join(" · ");
   const activeLine = profile.activeYears ? `Active: ${profile.activeYears}` : "Active years: N/A";
   const classLine = profile.classYear ? ` | ${profile.classYear}` : "";
   athleteMetaEl.textContent = `${profile.schoolName} | ${sportsList || "Sport data pending"} | ${activeLine}${classLine}`;
@@ -332,12 +348,14 @@ function renderActions(profile) {
   const researchHref = profile.requestedSchoolId
     ? `stats.html?school=${encodeURIComponent(profile.requestedSchoolId)}&q=${encodeURIComponent(profile.athleteName)}`
     : `stats.html?q=${encodeURIComponent(profile.athleteName)}`;
-  const schoolSearchHref = `search.html?q=${encodeURIComponent(profile.schoolName)}`;
+  const schoolSearchHref = profile.requestedSchoolId
+    ? `school.html?school=${encodeURIComponent(profile.requestedSchoolId)}`
+    : `search.html?q=${encodeURIComponent(profile.schoolName)}`;
 
   athleteActionsEl.innerHTML = `
     <a class="athlete-action-link" href="${searchHref}">Back to Search</a>
     <a class="athlete-action-link" href="${researchHref}">View Filtered Records</a>
-    <a class="athlete-action-link" href="${schoolSearchHref}">Search School</a>
+    <a class="athlete-action-link" href="${schoolSearchHref}">School profile</a>
   `;
 }
 
@@ -356,10 +374,10 @@ function renderSportTabs(sports) {
       (sportItem) => `
         <button
           type="button"
-          class="athlete-sport-tab${sportItem.sport === activeSport ? " active" : ""}"
-          data-sport="${escapeHtml(sportItem.sport)}"
+          class="athlete-sport-tab${sportItem.program === activeSport ? " active" : ""}"
+          data-sport="${escapeHtml(sportItem.program)}"
         >
-          ${escapeHtml(getSportLabel(sportItem.sport))}
+          ${escapeHtml(sportItem.label)}
         </button>
       `
     )
@@ -380,12 +398,12 @@ function renderActiveSport(sports) {
     return;
   }
 
-  const sportItem = sports.find((item) => item.sport === activeSport) || sports[0];
+  const sportItem = sports.find((item) => item.program === activeSport) || sports[0];
   const tabsHtml = sportItem.seasons
     .map((season, index) => {
-      const label = `${season.season}${season.grade ? ` - ${season.grade}` : ""}`;
+      const label = `${displayArchiveSeason(season.season)}${season.grade ? ` - ${season.grade}` : ""}`;
       return `<button type="button" class="season-tab${index === 0 ? " active" : ""}" data-season="${escapeHtml(
-        season.season
+        index
       )}">${escapeHtml(label)}</button>`;
     })
     .join("");
@@ -407,11 +425,11 @@ function renderActiveSport(sports) {
       </div>`;
 
   sportsContainerEl.innerHTML = `
-    <section class="athlete-sport-stage" data-sport="${escapeHtml(sportItem.sport)}">
+    <section class="athlete-sport-stage" data-sport="${escapeHtml(sportItem.program)}">
       <div class="sport-head athlete-sport-stage-head">
         <div>
           <p class="public-kicker">Active Sport</p>
-          <h2>${escapeHtml(getSportLabel(sportItem.sport))}</h2>
+          <h2>${escapeHtml(sportItem.label)}</h2>
         </div>
       </div>
       <div class="athlete-sport-summary-wrap">
@@ -422,6 +440,9 @@ function renderActiveSport(sports) {
           ${sportItem.rankingHighlight.meta ? `<span>${escapeHtml(sportItem.rankingHighlight.meta)}</span>` : ""}
         </div>
       </div>
+      ${seasonLineup(sportItem)}
+      ${archiveRankControls(sportItem)}
+      <h3 class="athlete-season-detail-heading">Season details</h3>
       <div class="season-tabs">${tabsHtml}</div>
       <div class="season-table-wrap" data-season-table></div>
     </section>
@@ -431,7 +452,7 @@ function renderActiveSport(sports) {
   const tabs = Array.from(sportsContainerEl.querySelectorAll(".season-tab"));
 
   function renderSeasonTable(seasonKey) {
-    const seasonData = sportItem.seasons.find((item) => item.season === seasonKey) || sportItem.seasons[0];
+    const seasonData = sportItem.seasons[Number(seasonKey)] || sportItem.seasons[0];
     const { columns, values } = buildSeasonTableData(sportItem.sport, seasonData.stats);
 
     tableWrap.innerHTML = `
@@ -454,7 +475,83 @@ function renderActiveSport(sports) {
     });
   });
 
-  renderSeasonTable(sportItem.seasons[0]?.season || "");
+  renderSeasonTable(0);
+  mountArchiveRankControls(sportItem);
+}
+
+function seasonLineup(item) {
+  const candidates = item.sport === "volleyball" ? ["SP", "K", "DIG", "AST", "ACE", "BLK"]
+    : (SPORT_SUMMARY_FIELDS[item.sport] || []);
+  const fields = candidates.filter(field => item.seasons.some(season => getStatDisplayValue(season.stats, field, item.sport)));
+  if (!fields.length) return "";
+  const seasonRows = item.seasons.map(season =>
+    `<tr><th scope="row">${escapeHtml(displayArchiveSeason(season.season))}</th><td>${escapeHtml(season.school)}</td>
+      ${fields.map(field => `<td>${escapeHtml(getStatDisplayValue(season.stats, field, item.sport) || "—")}</td>`).join("")}</tr>`
+  );
+  return `<div class="athlete-season-lineup">
+    <h3>Season-by-season</h3>
+    <div class="season-table-wrap" role="region" aria-label="Season totals with career total" tabindex="0">
+      <table class="season-table">
+        <thead><tr><th scope="col">Season</th><th scope="col">School</th>
+          ${fields.map(field => `<th scope="col">${escapeHtml(field === "SP" ? "Sets played" : friendlyStatLabel(field))}</th>`).join("")}</tr></thead>
+        <tbody>${seasonRows.join("")}</tbody>
+        <tfoot><tr><th scope="row" colspan="2">Total on file</th>
+          ${fields.map(field => `<td>${escapeHtml(formatSummaryValue(field, sumSportFieldTotals(field, item.sport, item.seasons)))}</td>`).join("")}</tr></tfoot>
+      </table>
+    </div>
+  </div>`;
+}
+
+function archiveRankControls(item) {
+  const metrics = archiveRankingMetrics(item.sport);
+  if (!metrics.length || !item.seasons[0]?.schoolId || item.format === "unknown") return "";
+  return `<section class="athlete-archive-rank" data-archive-rank>
+    <h3>Career rankings</h3>
+    <p>Four-year career totals against the same competition in the NPDS archive.</p>
+    <div class="athlete-rank-controls">
+      <label>Stat <select data-rank-metric>${metrics.map(([label], index) => `<option value="${index}">${escapeHtml(label)}</option>`).join("")}</select></label>
+      <button class="athlete-action-link" data-find-rank type="button">Show ranks</button>
+    </div>
+    <p data-rank-status role="status"></p>
+  </section>`;
+}
+
+function mountArchiveRankControls(item) {
+  const panel = sportsContainerEl.querySelector("[data-archive-rank]");
+  if (!panel) return;
+  const select = panel.querySelector("[data-rank-metric]");
+  const button = panel.querySelector("[data-find-rank]");
+  const status = panel.querySelector("[data-rank-status]");
+  let revision = 0;
+  const schoolId = item.seasons[0].schoolId;
+  const schoolName = item.seasons[0].school;
+  select.addEventListener("change", () => { revision++; button.disabled = false; status.textContent = ""; });
+  button.addEventListener("click", async () => {
+    const current = ++revision;
+    button.disabled = true;
+    status.textContent = "Checking archive ranks…";
+    try {
+      const result = await getAthleteArchiveRank({
+        ...item, schoolId, names: [...item.seasons.map(row => row.athlete), targetName],
+      }, Number(select.value));
+      if (current !== revision) return;
+      if (!result) {
+        status.textContent = "A rank could not be verified for this stat.";
+        return;
+      }
+      const ordinal = value => {
+        const suffix = value % 100 >= 11 && value % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[value % 10] || "th";
+        return value.toLocaleString() + suffix;
+      };
+      status.innerHTML = `<strong>${escapeHtml(result.label)}</strong> · ${result.score.toLocaleString()}
+        <span title="Among ${result.school.count.toLocaleString()} athletes">${escapeHtml(schoolName)} <small>(${ordinal(result.school.position)})</small></span>
+        <span title="Among ${result.archive.count.toLocaleString()} athletes">All-time archive <small>(${ordinal(result.archive.position)})</small></span>`;
+    } catch {
+      if (current === revision) status.textContent = "Archive rankings could not be loaded.";
+    } finally {
+      if (current === revision) button.disabled = false;
+    }
+  });
 }
 
 function renderRankings(rankings) {
@@ -645,7 +742,7 @@ function getPreferredColumnsForSport(sport) {
   const map = {
     basketball: ["GP", "PTS", "REB", "AST", "STL", "BLK", "FG%", "FT%"],
     football: ["GP", "PASS_YDS", "RUSH_YDS", "PASS_TD", "RUSH_TD", "Tackles", "INT"],
-    volleyball: ["GP", "K", "DIG", "AST", "BLK", "ACE"],
+    volleyball: ["SP", "K", "DIG", "AST", "BLK", "ACE"],
     baseball: ["GP", "AVG", "AB", "H", "HR", "RBI"],
     softball: ["GP", "AVG", "AB", "H", "HR", "RBI"],
     soccer: ["GP", "G", "A", "SOG"],
@@ -658,6 +755,7 @@ function getStatAliases(label) {
   const normalized = normalizeStatKey(label);
   const aliases = {
     GP: ["GP", "GAMESPLAYED"],
+    SP: ["SP", "SETSPLAYED"],
     PTS: ["PTS", "POINTS"],
     REB: ["REB", "REBOUNDS", "TOTREB", "TRB"],
     AST: ["AST", "ASSISTS"],
@@ -773,12 +871,12 @@ function chooseDefaultSport(sports, currentSport = "") {
     return "";
   }
 
-  const currentMatch = sports.find((sport) => sport.sport === currentSport);
+  const currentMatch = sports.find((sport) => sport.program === currentSport);
   if (currentMatch) {
     return currentSport;
   }
 
-  return sports[0].sport;
+  return sports[0].program;
 }
 
 function compareSportsBySchoolYear(left, right) {

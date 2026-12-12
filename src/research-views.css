@@ -75,17 +75,22 @@
 .research-page .stats-table .stats-table-head-cell-number .research-sort { justify-content: flex-end; }
 .research-page .stats-table th[aria-sort] .research-sort { color: var(--research-yellow); }
 .research-page .stats-table th[data-sort]::after { display: none; }
-.research-page .stats-table td.athlete-name { color: var(--research-ink); font-size: .9rem; line-height: 1.3; }
+.research-page .stats-table td.athlete-name {
+  color: var(--research-ink);
+  font: 650 .92rem/1.32 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
 .research-page :focus-visible { outline: 2px solid #7a51d4; outline-offset: 2px; }
 .research-page .research-sort:focus-visible { outline-color: var(--research-yellow); outline-offset: -3px; }
-.research-page .stats-table .player-cell { max-width: 14rem; white-space: normal; }
+.research-page .stats-table .player-cell { min-width: 12rem; max-width: 15rem; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
 .research-page .public-footer { background: #1b2035; }
 @media (max-width: 690px) {
   .research-filters .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .research-name-field { grid-column: 1 / -1; }
   .research-views button, .research-edit { padding-inline: .48rem; font-size: .77rem; }
   .research-page .stats-table { --rank-width: 2rem; }
-  .research-page .stats-table .player-cell { max-width: 9rem; }
+  .research-page .stats-table .player-cell { min-width: 10.25rem; max-width: 12rem; }
   .research-page .stats-table-container { max-height: 57svh; }
 }
 .research-page .research-page-end { display: flex; justify-content: flex-end; padding: .7rem .85rem; }

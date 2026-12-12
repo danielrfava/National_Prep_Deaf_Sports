@@ -13,6 +13,12 @@ export function displayArchiveSeason(value) {
 }
 
 export function sourceLink(url, label) {
-  if (!/^https:\/\//i.test(String(url || ""))) return "";
-  return `<a class="archive-text-link" href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
+  let source;
+  try { source = new URL(String(url || "")); } catch { return ""; }
+  if (source.protocol !== "https:") return "";
+  if (/(^|\.)(maxpreps|clercclassic)\.com$/i.test(source.hostname)) {
+    const credit = label === "Season source" ? `Data source · ${source.hostname.toLowerCase().endsWith("maxpreps.com") ? "MaxPreps" : "Clerc Classic"}` : label;
+    return `<span class="archive-source-credit">${escapeHtml(credit)}</span>`;
+  }
+  return `<a class="archive-text-link" href="${escapeHtml(source.href)}">${escapeHtml(label)}</a>`;
 }

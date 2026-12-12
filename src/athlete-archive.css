@@ -1,0 +1,12 @@
+.athlete-season-lineup, .athlete-archive-rank { margin-block: 1.5rem; min-width: 0; }
+.athlete-season-lineup h3, .athlete-archive-rank h3, .athlete-season-detail-heading { margin: 0 0 .65rem; }
+.athlete-season-lineup th[scope="row"] { text-align: left; }
+.athlete-season-lineup tfoot { font-weight: 750; }
+.athlete-season-lineup tfoot :is(th,td) { border-top: 2px solid #67c7b5; padding-top: .8rem; }
+.athlete-season-lineup .season-table-wrap { overflow-x: auto; }
+.athlete-rank-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; }
+.athlete-rank-controls label { display: grid; gap: .3rem; }
+.athlete-rank-controls :is(select,button) { min-height: 44px; padding: .55rem .7rem; font: inherit; color: inherit; background: #182b3b; border: 1px solid #5e778c; border-radius: .35rem; }
+.athlete-archive-rank [data-rank-status] span { display: block; margin-top: .24rem; }
+.athlete-archive-rank [data-rank-status] small { font-size: .83em; color: #a8ded5; }
+.athlete-season-lineup tfoot th { text-transform: none; }
