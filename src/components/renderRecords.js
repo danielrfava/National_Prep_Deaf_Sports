@@ -1,4 +1,4 @@
-import { extractAthleteNameCandidates } from "../services/publicEntityService.js";
+import { buildAthleteProfileHref, extractAthleteNameCandidates } from "../services/publicEntityService.js";
 import { escapeHtml } from "../archiveUi.js";
 import { footballFormatLabel, isFootballSportValue, normalizeFootballFormat } from "../footballFormat.js";
 import { completeFootballStatRow, footballCareerStat, normalizeFootballStatRow } from "../footballStats.js";
@@ -1306,6 +1306,13 @@ function renderTableRows(records, startIndex = 0, sportType = 'basketball', hide
       const isExtended = currentStatsView === "career-extended" && rawAthleteName.endsWith("*");
       const displayName = fullName || rawAthleteName || "Unknown";
       const athleteName = getAthleteDisplayLabel(record, isExtended && !displayName.endsWith("*") ? `${displayName}*` : displayName);
+      const profileName = displayName.replace(SOCCER_PUBLIC_REVIEW_MARKER, "").replace(/\*$/, "").trim();
+      const profile = profileName && profileName.toLowerCase() !== "unknown" ? buildAthleteProfileHref({
+        displayName: profileName, school: record.school, schoolId: record.school_id,
+      }) : "";
+      const playerCell = profile
+        ? `<a href="${escapeHtml(profile)}">${escapeHtml(athleteName)}</a>`
+        : escapeHtml(athleteName);
       const school = getSchoolAbbrev(record.school);
       const sport = buildSportDisplayLabel(record);
       const season = record.season || "";
@@ -1362,8 +1369,8 @@ function renderTableRows(records, startIndex = 0, sportType = 'basketball', hide
         <tr class="${isActive ? 'active-player' : ''}">
           <td class="rank-cell">${startIndex + index + 1}</td>
           <td class="athlete-name player-cell ${isExtended ? 'extended-player' : ''}">
-  ${escapeHtml(athleteName)}
-</td>
+            ${playerCell}
+          </td>
           ${hideSchool ? '' : `<td class="school-cell">${escapeHtml(school)}</td>`}
           ${hideSport ? '' : `<td class="sport-cell">${escapeHtml(sport)}</td>`}
           <td class="season-cell">${escapeHtml(season)}</td>
