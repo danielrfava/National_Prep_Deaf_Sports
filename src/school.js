@@ -1,3 +1,4 @@
+import { isdCoachHref } from "./isdCoachResumes.js";
 import { getISDBasketballCoaches } from "./isdCoachHistory.js";
 import { mountSchoolLeaderboard } from "./schoolLeaderboard.js";
 import { fetchSportsRecords } from "./services/sportsService.js";
@@ -139,7 +140,10 @@ if (!school) {
       const coach = selection.coaches[season] || (record?.coach_name ? { name: record.coach_name } : null);
       const coachHost = document.querySelector("#schoolCoach");
       coachHost.hidden = !coach;
-      coachHost.innerHTML = coach ? `Coach ${escapeHtml(coach.name)}${coach.source ? ` · ${sourceLink(coach.source, "John Harrell")}` : ""}` : "";
+      const program = selection.sport === "basketball" ? selection.gender : selection.sport;
+      const resumeHref = coach && ["boys", "girls", "football"].includes(program) && isdCoachHref(coach.name, school.id, program);
+      const coachName = resumeHref ? `<a class="archive-text-link" href="${escapeHtml(resumeHref)}">${escapeHtml(coach.name)}</a>` : escapeHtml(coach?.name);
+      coachHost.innerHTML = coach ? `Coach ${coachName}${coach.source ? ` · ${sourceLink(coach.source, "John Harrell")}` : ""}` : "";
       const url = new URL(location.href);
       url.searchParams.set("sport", sportSelect.value);
       url.searchParams.set("season", season);
