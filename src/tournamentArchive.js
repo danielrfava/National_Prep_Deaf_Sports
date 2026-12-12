@@ -29,7 +29,7 @@ if (pathSeries) {
 const descriptions = {
   "berg-seeger": "A national Deaf prep track and field meet named for Thomas O. Berg and Ruth T. Seeger.",
   cssd: "The Central States Schools for the Deaf tournament began with basketball in 1925 at Indiana School for the Deaf. The eastern tournament kept the CSSD name when the western tournament became GPSD in 1989.",
-  esdaa: "The Eastern Schools for the Deaf Athletic Association kept separate Division I and Division II records for some sports. The soccer and volleyball results here are from its Division II ledgers.",
+  esdaa: "The Eastern Schools for the Deaf Athletic Association kept separate Division I and Division II records for some sports. The archive includes results from both divisions where published.",
   gpsd: "The Great Plains Schools for the Deaf conference formed in 1989. Its members compete in regional tournaments.",
 };
 
