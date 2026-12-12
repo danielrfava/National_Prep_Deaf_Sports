@@ -8,6 +8,7 @@ import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { SPORTS, researchHref } from "./archiveCatalog.js";
 import { displayArchiveSeason, escapeHtml, sourceLink } from "./archiveUi.js";
 import { getArchiveSchools, getSchoolSeasons, getSchoolSeasonGames, archiveNameKey, archiveDivision, archiveSportForRecord, archiveTeamForRecord, compareArchiveSeasons } from "./services/publicArchiveService.js";
+import { tournamentHref } from "./tournamentPages.js";
 import { tournamentFinishesForSchool } from "./tournamentArchiveData.js";
 import { ISD_PREVIEW } from "./archivePreviewData.js";
 
@@ -233,9 +234,9 @@ function renderTournamentFinishes(schoolId) {
   document.querySelector("#schoolTournamentRows").innerHTML = `<div class="archive-table-scroll"><table class="archive-table">
     <thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
     <tbody>${finishes.map(({ series, event, year, place, coach }) => {
-      const query = new URLSearchParams({ series: series.id, event: event.id, year });
+      const query = new URLSearchParams({ event: event.id, year });
       return `<tr><td>${year}</td>
-        <th scope="row"><a class="archive-text-link" href="./tournament-archive.html?${escapeHtml(query)}#regionalResults">${escapeHtml(series.label)}</a></th>
+        <th scope="row"><a class="archive-text-link" href="./${tournamentHref(series.id)}?${escapeHtml(query)}#regionalResults">${escapeHtml(series.label)}</a></th>
         <td>${escapeHtml(event.label)}</td><td>${["Champion", "Runner-up", "Third"][place - 1]}</td>
         <td>${escapeHtml(coach || "—")}</td></tr>`;
     }).join("")}</tbody></table></div>`;

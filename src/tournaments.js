@@ -2,7 +2,7 @@ import { isdCoachHref } from "./isdCoachResumes.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { escapeHtml } from "./archiveUi.js";
 
-mountPublicTopNav({ active: "tournaments" });
+mountPublicTopNav({ active: "tournaments", tournament: "clerc-classic" });
 
 const get = id => document.getElementById(id);
 const escape = escapeHtml;
