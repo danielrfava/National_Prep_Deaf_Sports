@@ -3,84 +3,83 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>National Prep Deaf Sports - Research</title>
+    <meta name="description" content="Search National Prep Deaf Sports athlete statistics by sport, school, season, and career." />
+    <title>Research | National Prep Deaf Sports</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./research-views.css" />
   </head>
-  <body class="public-page">
+  <body class="public-page research-page">
     <header data-public-nav></header>
 
-    <main class="container public-main">
-      <section class="filters" aria-label="Filters">
+    <main class="container public-main research-main">
+      <header class="research-masthead">
+        <p class="research-kicker">NPDS Records</p>
+        <h1>Stats Research</h1>
+        <p>Find an athlete, compare seasons, and explore the records behind deaf prep sports.</p>
+      </header>
+
+      <section id="research-filters" class="filters research-filters" aria-labelledby="researchFiltersTitle">
+        <div class="research-section-heading">
+          <h2 id="researchFiltersTitle">Find records</h2>
+          <button id="clearResearchFilters" type="button">Clear filters</button>
+        </div>
         <div class="filter-grid">
-          <div class="filter-field">
-            <label for="athleteFilter">Search</label>
-            <input id="athleteFilter" type="search" placeholder="Search athlete name" autocomplete="off" />
+          <div class="filter-field research-name-field">
+            <label for="athleteFilter">Athlete</label>
+            <input id="athleteFilter" type="search" placeholder="Enter an athlete’s name" autocomplete="off" />
           </div>
-
-          <div class="filter-field" id="divisionFilterField">
-            <label for="divisionFilter">Division</label>
-            <select id="divisionFilter">
-              <option value="">All divisions</option>
-              <option value="d1">Division 1</option>
-              <option value="d2">Division 2</option>
-            </select>
-          </div>
-
-          <div class="filter-field">
-            <label for="schoolFilter">School</label>
-            <select id="schoolFilter">
-              <option value="">All schools</option>
-            </select>
-          </div>
-
           <div class="filter-field">
             <label for="sportFilter">Sport</label>
-            <select id="sportFilter">
-              <option value="">All sports</option>
-            </select>
+            <select id="sportFilter"><option value="">All sports</option></select>
           </div>
-
           <div class="filter-field">
-            <label for="seasonFilter">Season</label>
-            <select id="seasonFilter">
-              <option value="">All seasons</option>
-            </select>
-          </div>
-
-          <div class="filter-field" id="footballFormatFilterField" style="display: none;">
-            <label for="footballFormatFilter">Football Format</label>
-            <select id="footballFormatFilter">
-              <option value="">All Football Formats</option>
-            </select>
-          </div>
-
-          <div class="filter-field">
-            <label for="statsViewFilter">Stats View</label>
-            <select id="statsViewFilter">
-              <option value="season">Season</option>
-              <option value="career-standard">Career (4-Year Standard)</option>
-              <option value="career-extended">Career (Extended Eligibility)</option>
-            </select>
+            <label for="schoolFilter">School</label>
+            <select id="schoolFilter"><option value="">All schools</option></select>
           </div>
         </div>
-
+        <details class="research-extra">
+          <summary>Season, division, and football format</summary>
+          <div class="filter-grid">
+            <div class="filter-field">
+              <label for="seasonFilter">Season</label>
+              <select id="seasonFilter"><option value="">All seasons</option></select>
+            </div>
+            <div class="filter-field" id="divisionFilterField">
+              <label for="divisionFilter">Division</label>
+              <select id="divisionFilter">
+                <option value="">All divisions</option>
+                <option value="d1">Division 1</option>
+                <option value="d2">Division 2</option>
+              </select>
+            </div>
+            <div class="filter-field" id="footballFormatFilterField" style="display: none;">
+              <label for="footballFormatFilter">Football format</label>
+              <select id="footballFormatFilter"><option value="">All football formats</option></select>
+            </div>
+          </div>
+        </details>
         <div class="filter-actions">
-          <button id="applyFiltersBtn" type="button" class="apply-filters-btn">Explore Records</button>
+          <button id="applyFiltersBtn" type="button" class="apply-filters-btn">Explore records</button>
         </div>
-
-        <p id="status" class="status" aria-live="polite"></p>
       </section>
 
-      <section class="stats-results-section">
-        <h2>Player Statistics</h2>
+      <section id="research-results" class="stats-results-section" aria-labelledby="researchResultsTitle">
+        <div class="research-results-heading"><h2 id="researchResultsTitle">Player statistics</h2></div>
+        <div class="research-toolbar">
+          <div class="research-views" role="group" aria-label="Statistic view">
+            <button type="button" data-stats-view="season" aria-pressed="true">Season</button>
+            <button type="button" data-stats-view="career-standard" aria-pressed="false">4-year career</button>
+            <button type="button" data-stats-view="career-extended" aria-pressed="false">Extended career</button>
+          </div>
+          <a href="#research-filters" class="research-edit">Filters</a>
+        </div>
+        <p id="status" class="status" role="status"></p>
         <div id="records" class="stats-results-shell"></div>
       </section>
     </main>
 
     <footer data-public-footer></footer>
-
     <script src="./env.js"></script>
-    <script type="module" src="./supabaseClient.js"></script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

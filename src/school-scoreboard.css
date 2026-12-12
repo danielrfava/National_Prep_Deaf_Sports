@@ -1,0 +1,75 @@
+.public-page.school-scoreboard {
+  color-scheme: light;
+  color: var(--research-ink);
+  background: #eeedf2;
+}
+.school-scoreboard .research-main {
+  width: min(1200px, calc(100% - 2 * clamp(.75rem, 3vw, 2.4rem)));
+}
+.school-scoreboard .public-topbar { background: #1b2035; border-color: #393f57; }
+.school-scoreboard .school-masthead {
+  border-top-color: var(--school-accent, var(--research-yellow));
+  background: var(--research-navy);
+}
+.school-scoreboard .school-masthead h1 { font-size: clamp(1.75rem, 5vw, 3.65rem); }
+.school-scoreboard .school-masthead p { color: #dcddec; }
+.school-scoreboard .school-mark { color: var(--school-accent, var(--research-yellow)); border-color: #77798c; background: #191f33; }
+.school-scoreboard .school-mark[hidden] { display: none; }
+.school-scoreboard #schoolColors { color: var(--school-accent, var(--research-yellow)); }
+.school-scoreboard .school-sport-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: .65rem 1rem;
+}
+.school-scoreboard .school-sport-controls label { display: grid; gap: .32rem; color: var(--research-muted); font-weight: 650; }
+.school-scoreboard :is(.school-sport-controls select, .archive-controls select, .archive-controls input, .school-more-leaders) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .55rem .7rem;
+  border: 1px solid #9094a5;
+  border-radius: .32rem;
+  color: var(--research-ink);
+  background: var(--research-paper);
+  font: inherit;
+}
+.school-scoreboard .school-more-leaders { width: auto; margin-block-start: .7rem; cursor: pointer; }
+.school-scoreboard .school-more-leaders[hidden], .school-scoreboard .school-metric-tabs[hidden] { display: none; }
+.school-scoreboard .school-season-summary { padding-block: .9rem; border-block: 1px solid var(--research-line); }
+.school-scoreboard .archive-section > p, .school-scoreboard .archive-missing { color: var(--research-muted); }
+.school-scoreboard .archive-text-link, .school-scoreboard .archive-table a { color: var(--research-violet); }
+.school-scoreboard #schoolRecord h3 { margin-block: .25rem; font-size: clamp(1.55rem, 4vw, 2.15rem); font-variant-numeric: tabular-nums; }
+.school-scoreboard #schoolRecord p { margin-block: .45rem; }
+.school-scoreboard .school-leader-controls { margin-block: .4rem .9rem; }
+.school-scoreboard .school-metric-tabs { overflow: auto; }
+.school-scoreboard .archive-table { background: var(--research-paper); }
+.school-scoreboard .archive-table :is(td, th) { border-color: var(--research-line); }
+.school-scoreboard .archive-table thead th { background: var(--research-navy); color: #fff; }
+.school-scoreboard .archive-table tbody tr:nth-child(even) { background: #f1eff7; }
+.school-scoreboard .archive-table tbody tr:hover, .school-scoreboard .archive-table tbody tr:focus-within { background: #e8e2fa; }
+.school-scoreboard .school-leader-scroll { max-height: min(65svh, 680px); overflow: auto; }
+.school-scoreboard .school-leader-scroll thead th { position: sticky; top: 0; z-index: 1; }
+.school-scoreboard .school-leader-scroll :is(th, td):last-child { text-align: right; }
+.school-scoreboard .school-leader-scroll tbody th[scope="row"] { min-width: 8rem; }
+.school-scoreboard .school-archive-links { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+@media (max-width: 520px) {
+  .school-scoreboard .school-sport-controls { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .school-scoreboard .school-leader-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .school-scoreboard .archive-table :is(th, td) { padding: .65rem .45rem; }
+  .school-scoreboard .school-leader-scroll { max-height: 59svh; }
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+.school-scoreboard .school-masthead h1,
+.school-scoreboard .archive-section h2 {
+  font-family: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+.school-scoreboard .school-masthead h1 { font-size: clamp(2rem, 6vw, 4rem); }

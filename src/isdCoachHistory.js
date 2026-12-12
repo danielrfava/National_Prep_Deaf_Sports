@@ -1,0 +1,78 @@
+// ISD varsity basketball season-by-season coaching records from John Harrell.
+const coachHistory = {
+  boys: {
+    "26-27": "Preston Kelly",
+    "25-26": "Preston Kelly",
+    "24-25": "Rusty Crace",
+    "23-24": "Rusty Crace",
+    "22-23": "Joey Kutcka",
+    "21-22": "Joey Kutcka",
+    "20-21": "Joey Kutcka",
+    "19-20": "Joey Kutcka",
+    "18-19": "Keith Westhoelter",
+    "17-18": "Keith Westhoelter",
+    "16-17": "Keith Westhoelter",
+    "15-16": "Keith Westhoelter",
+    "14-15": "Keith Westhoelter",
+    "13-14": "Keith Westhoelter",
+    "12-13": "Keith Westhoelter",
+    "11-12": "Dennis Catron",
+    "10-11": "Dennis Catron",
+    "09-10": "Keith Westhoelter",
+    "08-09": "Rusty Crace",
+    "07-08": "Rusty Crace",
+    "06-07": "Rusty Crace",
+    "05-06": "Rusty Crace",
+    "04-05": "Keith Westhoelter",
+    "03-04": "Keith Westhoelter",
+    "02-03": "Keith Westhoelter",
+    "01-02": "Keith Westhoelter",
+    "00-01": "Keith Westhoelter",
+    "98-99": "Rusty Crace",
+    "97-98": "Rusty Crace",
+    "96-97": "Rusty Crace",
+    "95-96": "Rusty Crace",
+    "94-95": "Rusty Crace",
+    "93-94": "Rusty Crace",
+  },
+  girls: {
+    "26-27": "Amanda Huser",
+    "25-26": "Amanda Huser",
+    "24-25": "Amanda Huser",
+    "23-24": "Amanda Huser",
+    "22-23": "Amanda Huser",
+    "21-22": "Amanda Huser",
+    "20-21": "Amanda Huser",
+    "19-20": "Amanda Huser",
+    "18-19": "Amanda Huser",
+    "17-18": "Amanda Huser",
+    "16-17": "Amanda Huser",
+    "15-16": "Amanda Huser",
+    "14-15": "Amanda Huser",
+    "13-14": "Billy Schwall",
+    "12-13": "Billy Schwall",
+    "11-12": "Amanda Huser",
+    "10-11": "Amanda Huser",
+    "09-10": "Amanda Huser",
+    "08-09": "Keith Westhoelter",
+    "07-08": "Cy Saunders",
+    "06-07": "Cy Saunders",
+    "05-06": "Dennis Catron",
+    "04-05": "Ken Kramer",
+    "03-04": "Ken Kramer",
+    "02-03": "Ken Kramer",
+    "01-02": "Ken Kramer",
+    "00-01": "Ken Kramer",
+  },
+};
+
+export function getISDBasketballCoaches(schoolId, sport, gender) {
+  if (schoolId !== "isd" || sport !== "basketball" || !Object.hasOwn(coachHistory, gender)) return {};
+  const historyHost = gender === "boys" ? "indianahsbasketball" : "indianagirlsbasketball";
+  return Object.fromEntries(Object.entries(coachHistory[gender]).map(([season, name]) => [season, {
+    name,
+    source: season === "26-27"
+      ? `https://scoreboard.homestead.com/${gender}/logsIndianaDeaf.htm`
+      : `https://${historyHost}.homestead.com/logs/IndianaDeaf.htm`,
+  }]));
+}
