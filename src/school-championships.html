@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Browse documented national prep championships and Deaf school tournament titles by school." />
+    <title>School Trophy Room | National Prep Deaf Sports</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./archive-pages.css" />
+    <link rel="stylesheet" href="./school-championships.css" />
+  </head>
+  <body class="public-page archive-shell">
+    <header data-public-nav></header>
+    <main class="public-main archive-page trophy-page">
+      <header class="archive-masthead trophy-intro">
+        <div>
+          <h1 id="trophyTitle">School trophy room</h1>
+          <p id="trophySubtitle">National prep championships and Deaf school tournament titles.</p>
+        </div>
+        <a id="trophyBack" class="archive-text-link" href="./schools.html">School directory</a>
+      </header>
+      <p id="trophyStatus" role="status">Loading championship history…</p>
+      <div id="trophyContent" hidden></div>
+    </main>
+    <footer data-public-footer></footer>
+    <script src="./env.js"></script>
+    <script type="module" src="./schoolChampionships.js"></script>
+  </body>
+</html>

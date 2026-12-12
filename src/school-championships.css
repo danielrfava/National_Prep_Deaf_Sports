@@ -1,0 +1,47 @@
+.trophy-page .trophy-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.trophy-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.trophy-division {
+  min-width: 0;
+  padding-block-start: .9rem;
+  border-block-start: 3px solid var(--archive-accent);
+}
+
+.trophy-table th,
+.trophy-table td { padding-inline: .5rem; }
+.trophy-table .trophy-number { text-align: right; font-variant-numeric: tabular-nums; }
+.trophy-table tbody .trophy-number:last-child { font-weight: 750; color: var(--archive-accent); }
+.trophy-page .archive-table-scroll:focus-visible { outline-offset: 2px; }
+.trophy-page section + section,
+.trophy-page .trophy-unlisted { margin-top: 1.6rem; }
+
+.trophy-count-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .65rem 1rem;
+  margin: 0;
+  align-items: baseline;
+}
+.trophy-count-list dt { color: var(--archive-muted); }
+.trophy-count-list dd {
+  margin: 0;
+  text-align: right;
+  font-size: 1.4rem;
+  font-weight: 750;
+  color: var(--archive-accent);
+}
+
+@media (max-width: 650px) {
+  .trophy-columns { grid-template-columns: minmax(0, 1fr); }
+}

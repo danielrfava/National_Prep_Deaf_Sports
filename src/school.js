@@ -61,6 +61,9 @@ if (!school) {
     division ? `Division ${division.slice(1)}` : "",
   ].filter(Boolean).join(" · ");
   renderSchoolIdentity(school);
+  const trophyRoom = document.querySelector("#schoolTrophyRoom");
+  trophyRoom.href = `./school-championships.html?${new URLSearchParams({ school: school.id })}`;
+  trophyRoom.hidden = false;
   renderTournamentFinishes(school.id);
   research.href = researchHref({ school: school.id });
   const [teams, players] = await Promise.allSettled([
