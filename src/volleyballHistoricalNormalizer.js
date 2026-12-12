@@ -434,6 +434,28 @@ function stripTemporaryFields(row) {
   return rest;
 }
 
+// I. Paulone's ISD season sheets have the digs and assists totals transposed.
+const pauloneCorrections = {
+  1236: { season: "14-15", field: "D", from: 475, to: 16 },
+  1247: { season: "14-15", field: "Ast", from: 16, to: 475 },
+  1173: { season: "15-16", field: "D", from: 433, to: 10 },
+  1183: { season: "15-16", field: "Ast", from: 10, to: 433 },
+  1107: { season: "16-17", field: "D", from: 371, to: 26 },
+  1119: { season: "16-17", field: "Ast", from: 26, to: 371 },
+};
+
+function correctPauloneTotals(row, athleteName, stats, sets) {
+  if (row.school_id !== "isd" || normalizeIdentityToken(athleteName) !== "i paulone") return;
+  const correction = pauloneCorrections[row.id];
+  if (!correction || row.season !== correction.season || stats[correction.field] !== correction.from) return;
+
+  stats[correction.field] = correction.to;
+  const rate = correction.field === "D" ? "D/S" : "Ast/S";
+  if (sets > 0) stats[rate] = Number((correction.to / sets).toFixed(1));
+  else delete stats[rate];
+  if (correction.field === "D") delete stats["D/M"];
+}
+
 export function normalizeHistoricalVolleyballRows(rows = []) {
   const passthrough = [];
   const candidateRows = [];
@@ -464,6 +486,7 @@ export function normalizeHistoricalVolleyballRows(rows = []) {
     const athleteName = extractAthleteName(statRow) || "Unknown Athlete";
     const categoryPayload = normalizeCategoryPayload(statRow, category);
     const generalStats = normalizeGeneralStats(statRow);
+    correctPauloneTotals(row, athleteName, categoryPayload, generalStats.SP);
 
     if (isZeroOnlyRow(categoryPayload, generalStats)) {
       return;
