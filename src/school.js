@@ -233,7 +233,7 @@ function renderTournamentFinishes(schoolId) {
   document.querySelector("#schoolTournamentRows").innerHTML = `<div class="archive-table-scroll"><table class="archive-table">
     <thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
     <tbody>${finishes.map(({ series, event, year, place, coach }) => {
-      const query = new URLSearchParams({ series: series.id, event: event.id });
+      const query = new URLSearchParams({ series: series.id, event: event.id, year });
       return `<tr><td>${year}</td>
         <th scope="row"><a class="archive-text-link" href="./tournament-archive.html?${escapeHtml(query)}#regionalResults">${escapeHtml(series.label)}</a></th>
         <td>${escapeHtml(event.label)}</td><td>${["Champion", "Runner-up", "Third"][place - 1]}</td>

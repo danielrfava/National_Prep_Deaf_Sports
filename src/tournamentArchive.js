@@ -1,43 +1,126 @@
 import { escapeHtml } from "./archiveUi.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { tournamentArchive } from "./tournamentArchiveData.js";
+import { bergStandings, gpsd2024Standings, wsbcBasketballGames, masonBasketballGames, bergMeetRecords, cssdMeetRecords } from "./tournamentEditionData.js";
 
 mountPublicTopNav({ active: "tournaments" });
 
-const seriesSelect = document.querySelector("#tournamentSeries");
+const index = document.querySelector("#tournamentIndex");
+const title = document.querySelector("#tournamentTitle");
+const overview = document.querySelector("#tournamentOverview");
 const eventSelect = document.querySelector("#tournamentEvent");
+const editionSelect = document.querySelector("#tournamentEdition");
 const results = document.querySelector("#tournamentResults");
 const url = new URL(location.href);
+const series = tournamentArchive.find(item => item.id === url.searchParams.get("series"))
+  || tournamentArchive.find(item => item.id === "esdaa");
 
-seriesSelect.replaceChildren(...tournamentArchive.map(series => new Option(series.label, series.id)));
-seriesSelect.value = tournamentArchive.find(series => series.id === url.searchParams.get("series"))?.id
-  || tournamentArchive[0].id;
-chooseSeries(url.searchParams.get("event"));
-seriesSelect.addEventListener("change", () => chooseSeries());
-eventSelect.addEventListener("change", showResults);
+const descriptions = {
+  "berg-seeger": "A national Deaf prep track and field meet named for Thomas O. Berg and Ruth T. Seeger.",
+  cssd: "The Central States Schools for the Deaf tournament began with basketball in 1925 at Indiana School for the Deaf. The eastern tournament kept the CSSD name when the western tournament became GPSD in 1989.",
+  esdaa: "The Eastern Schools for the Deaf Athletic Association kept separate Division I and Division II records for some sports. The soccer and volleyball results here are from its Division II ledgers.",
+  gpsd: "The Great Plains Schools for the Deaf conference formed in 1989. Its members compete in regional tournaments.",
+};
 
-function chooseSeries(eventId) {
-  const series = tournamentArchive.find(item => item.id === seriesSelect.value);
-  eventSelect.replaceChildren(...series.events.map(event => new Option(event.label, event.id)));
-  if (series.events.some(event => event.id === eventId)) eventSelect.value = eventId;
+index.innerHTML = [...tournamentArchive].sort((a, b) => a.label.localeCompare(b.label)).map(item => {
+  const href = `?series=${encodeURIComponent(item.id)}#regionalResults`;
+  return `<a href="${href}"${item === series ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`;
+}).join("");
+title.textContent = series.title;
+overview.textContent = descriptions[series.id] || "";
+overview.hidden = !overview.textContent;
+
+eventSelect.replaceChildren(...series.events.map(event => new Option(event.label, event.id)));
+if (series.events.some(event => event.id === url.searchParams.get("event"))) {
+  eventSelect.value = url.searchParams.get("event");
+}
+
+chooseEvent(url.searchParams.get("year"));
+eventSelect.addEventListener("change", () => chooseEvent());
+editionSelect.addEventListener("change", showResults);
+
+function chooseEvent(requestedYear) {
+  const event = series.events.find(item => item.id === eventSelect.value);
+  const years = event.rows.map(([year]) => String(year));
+  editionSelect.replaceChildren(...years.map(year => new Option(year, year)));
+  if (years.length) editionSelect.append(new Option("All editions", "all"));
+  editionSelect.closest("label").hidden = !years.length;
+  if (requestedYear === "all" || years.includes(requestedYear)) editionSelect.value = requestedYear;
   showResults();
 }
 
 function showResults() {
-  const series = tournamentArchive.find(item => item.id === seriesSelect.value);
   const event = series.events.find(item => item.id === eventSelect.value);
+  const year = editionSelect.value;
   url.searchParams.set("series", series.id);
   url.searchParams.set("event", event.id);
+  if (year) url.searchParams.set("year", year);
+  else url.searchParams.delete("year");
   history.replaceState(null, "", url);
 
+  if (event.id === "basketball-history") {
+    results.innerHTML = tournamentTable("CSSD basketball timeline", ["Year", "Milestone"], [
+      [1925, "First tournament hosted by Indiana School for the Deaf."],
+      [1941, "Tournament suspended during World War II."],
+      [1971, "Illinois School for the Deaf coach Mike Moore revived the tournament."],
+      [1980, "Girls teams joined the tournament at Missouri School for the Deaf."],
+      [1989, "The eastern tournament kept the CSSD name. The western tournament became GPSD."],
+    ]) + sourceCredit(event.source);
+    return;
+  }
+
+  const rows = year === "all" ? event.rows : event.rows.filter(row => String(row[0]) === year);
   const columns = ["Year", "Champion", "Host", "Runner-up", "Third", "Championship coach"];
-  const visible = columns.map((column, index) => ({ column, index }))
-    .filter(({ index }) => event.rows.some(row => row[index]));
-  results.innerHTML = `<h3>${escapeHtml(event.label)} · ${escapeHtml(series.title)}</h3>
-    <div class="archive-table-scroll"><table class="archive-table">
-      <thead><tr>${visible.map(({ column }) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
-      <tbody>${event.rows.map(row => `<tr><th scope="row">${row[0]}</th>${visible.slice(1)
-        .map(({ index }) => `<td>${escapeHtml(row[index] || "—")}</td>`).join("")}</tr>`).join("")}</tbody>
-    </table></div>
-    <p class="archive-source-credit">Data source · ${escapeHtml(event.source)}</p>`;
+  const visible = columns.map((_, i) => i).filter(i => rows.some(row => row[i]));
+  const [edition] = rows;
+  const showEdition = edition && year !== "all";
+  const details = showEdition ? edition.slice(2).map((value, i) => value
+    ? `<div><dt>${columns[i + 2]}</dt><dd>${escapeHtml(value)}</dd></div>` : "").join("") : "";
+  const feature = showEdition ? `<div class="tournament-feature">
+    <div><p class="tournament-feature-label">${escapeHtml(year)} · ${escapeHtml(event.label)} champion</p>
+      <p class="tournament-feature-title">${escapeHtml(edition[1])}</p></div>
+    ${details ? `<dl>${details}</dl>` : ""}
+  </div>` : "";
+  const seasonTable = year === "all" ? tournamentTable(event.label + " champions",
+    visible.map(i => columns[i]), rows.map(row => visible.map(i => row[i]))) : "";
+  const games = gameResults(series.id, event.id, year);
+  const standings = series.id === "berg-seeger" ? bergStandings[event.id]?.[year]
+    : series.id === "gpsd" && year === "2024" ? gpsd2024Standings[event.id] : null;
+  const group = event.id.split("-")[0];
+  const meetRecords = series.id === "cssd" ? cssdMeetRecords[group] : series.id === "berg-seeger" ? bergMeetRecords[group] : null;
+
+  results.innerHTML = feature + seasonTable + (rows.length ? sourceCredit(event.source) : "")
+    + (games ? tournamentTable("Game results", ["Round", "Team", "Score", "Opponent", "Score"], games.rows, [2, 4]) + sourceCredit(games.source) : "")
+    + (standings ? tournamentTable("Team standings", ["Place", "School", "Points"], standings, [2], true) + sourceCredit("USA Deaf Track & Field") : "")
+    + (meetRecords ? `<details class="tournament-meet-records"${series.id === "cssd" ? " open" : ""}>
+      <summary>${group === "boys" ? "Boys" : "Girls"} meet records</summary>${tournamentTable("Meet record book",
+        ["Event", "Mark", "Athlete or relay", "Date", "Location"], meetRecords, [1])}${sourceCredit("USA Deaf Track & Field")}</details>` : "");
+}
+
+function gameResults(seriesId, eventId, year) {
+  const group = eventId.split("-")[0];
+  if (seriesId === "western-states" && year === "2024") {
+    return { rows: wsbcBasketballGames[group], source: "2024 Western States Basketball Classic host results" };
+  }
+  if (seriesId === "mason-dixon" && year === "2025" && eventId.endsWith("-basketball")) {
+    return { rows: masonBasketballGames[group], source: "2025 Mason-Dixon host results" };
+  }
+  return null;
+}
+
+function tournamentTable(label, columns, rows, numbers = [], showPodium = false) {
+  return `<h3>${escapeHtml(label)}</h3>
+    <div class="archive-table-scroll" role="region" tabindex="0" aria-label="${escapeHtml(label)}">
+      <table class="archive-table">
+        <thead><tr>${columns.map(column => `<th scope="col">${escapeHtml(column)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(([first, ...values], i) => `<tr${showPodium && first > 3 && rows[i - 1]?.[0] <= 3 ? ' class="tournament-after-podium"' : ""}>
+          <th scope="row">${escapeHtml(first)}</th>${values.map((value, column) =>
+            `<td${numbers.includes(column + 1) ? ' class="tournament-score"' : ""}>${escapeHtml(value || (value === 0 ? "0" : "—"))}</td>`).join("")}</tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function sourceCredit(source) {
+  return `<p class="archive-source-credit">Data source · ${escapeHtml(source)}</p>`;
 }
