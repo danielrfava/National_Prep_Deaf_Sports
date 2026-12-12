@@ -44,17 +44,12 @@ const sportColumns = {
     { key: 'pfpg', label: 'PF', type: 'number', field: 'PFPG' }
   ],
   volleyball: [
-    { key: 'gp', label: 'GP', type: 'number', field: 'GP' },
-    { key: 'k', label: 'K', type: 'number', field: 'K' },
-    { key: 'kpg', label: 'K/G', type: 'number', field: 'K/G' },
+    { key: 'sp', label: 'Sets played', type: 'number', field: 'SP' },
+    { key: 'k', label: 'Kills', type: 'number', field: 'K' },
     { key: 'dig', label: 'Digs', type: 'number', field: 'DIG' },
-    { key: 'dpg', label: 'D/G', type: 'number', field: 'D/G' },
-    { key: 'ace', label: 'ACE', type: 'number', field: 'ACE' },
-    { key: 'apg', label: 'A/G', type: 'number', field: 'A/G' },
-    { key: 'blk', label: 'BLK', type: 'number', field: 'BLK' },
-    { key: 'bpg', label: 'B/G', type: 'number', field: 'B/G' },
     { key: 'ast', label: 'Assists', type: 'number', field: 'AST' },
-    { key: 'aspg', label: 'AS/G', type: 'number', field: 'AS/G' }
+    { key: 'ace', label: 'Aces', type: 'number', field: 'ACE' },
+    { key: 'blk', label: 'Blocks', type: 'number', field: 'BLK' }
   ],
   football_passing: [
     { key: 'gp', label: 'Pass GP', type: 'number', field: 'PASS_GP' },
@@ -196,7 +191,6 @@ const footballCoreKeysByCategory = {
   defense: ['gp', 'tackles', 'solo', 'ast', 'tfl', 'sacks', 'int']
 };
 // 🔥 ADD THIS RIGHT HERE
-const volleyballCoreKeys = ['gp', 'k', 'dig', 'ast', 'blk', 'ace'];
 
 function mergeSoccerReviewFlags(...groups) {
   const merged = new Set();
@@ -295,17 +289,6 @@ function getDisplayColumns(sport, statCategory = 'batting') {
       : basketballCoreColumns;
   }
   
-  // 🔥 Volleyball Advanced/Core Split
-if (sportType === 'volleyball') {
-  const allColumns = getSportColumns(sport);
-  const { coreColumns, advancedColumns } =
-    splitColumnsByCoreKeys(allColumns, volleyballCoreKeys);
-
-  return showAdvancedStats
-    ? [...coreColumns, ...advancedColumns]
-    : coreColumns;
-}
-
   if (sportType === 'baseball' || sportType === 'softball') {
     const allColumns = getSportColumns(sport, statCategory);
     const coreKeys = statCategory === 'pitching'
@@ -462,11 +445,9 @@ const schoolAbbreviations = {
 function getSchoolAbbrev(fullSchool) {
   if (!fullSchool) return '';
   
-  console.log('Getting abbreviation for:', fullSchool);
   
   // Direct match first
   if (schoolAbbreviations[fullSchool]) {
-    console.log('  -> Found direct match:', schoolAbbreviations[fullSchool]);
     return schoolAbbreviations[fullSchool];
   }
   
@@ -483,7 +464,6 @@ function getSchoolAbbrev(fullSchool) {
   // Try to find a match
   for (const [key, value] of Object.entries(schoolAbbreviations)) {
     if (normalizeSchool(key) === normalizedInput) {
-      console.log('  -> Found normalized match:', value);
       return value;
     }
   }
@@ -496,32 +476,26 @@ function getSchoolAbbrev(fullSchool) {
   
   if (fullSchool.toLowerCase().includes('california') && fullSchool.toLowerCase().includes('deaf')) {
     if (hasRiverside) {
-      console.log('  -> Extracted: CSDR');
       return 'CSDR';
     }
     if (hasFremont) {
-      console.log('  -> Extracted: CSDF');
       return 'CSDF';
     }
   }
   
   if (fullSchool.toLowerCase().includes('indiana') && fullSchool.toLowerCase().includes('deaf')) {
-    console.log('  -> Extracted: ISD');
     return 'ISD';
   }
   
   if (fullSchool.toLowerCase().includes('maryland') && fullSchool.toLowerCase().includes('deaf')) {
-    console.log('  -> Extracted: MSD');
     return 'MSD';
   }
   
   if (fullSchool.toLowerCase().includes('texas') && fullSchool.toLowerCase().includes('deaf')) {
-    console.log('  -> Extracted: TSD');
     return 'TSD';
   }
   
   // Return original name if no match found
-  console.log('  -> No match found, returning original');
   return fullSchool;
 }
 
@@ -542,6 +516,8 @@ const statAliases = {
   REB: ['REBOUNDS', 'TRB', 'TOTREB'],
   AST: ['ASSISTS'],
   DIG: ['DIGS', 'D'],
+  SP: ['SETSPLAYED'],
+  ACE: ['ACES', 'A'],
   STL: ['STEALS'],
   BLK: ['BLOCKS'],
   COMP: ['COMPLETIONS'],
@@ -657,12 +633,13 @@ function getColumnNumericValue(record, col, sportType, statsView = currentStatsV
 }
 
    // season limit update
-function aggregateCareerStats(records, maxSeasons = Infinity) {
+function aggregateCareerStats(records, maxSeasons = Infinity, category = currentStatCategory) {
   const playerMap = new Map();
   
   // Detect sport type from records
   const sportType = records.length > 0 ? detectSportType(records[0].sport) : 'basketball';
-  const columns = getDisplayColumns(records[0]?.sport || 'basketball', currentStatCategory);
+  const columns = category === 'batting' && ['baseball', 'softball'].includes(sportType)
+    ? getSportColumns(sportType, category) : getDisplayColumns(records[0]?.sport || 'basketball', category);
   
   records.forEach(record => {
     const normalizedRecord = normalizeRecordSportContext(record);
@@ -684,6 +661,7 @@ function aggregateCareerStats(records, maxSeasons = Infinity) {
       playerMap.set(key, {
         name: cleanName,
         school: record.school,
+        schoolId: record.school_id,
         sport: normalizedRecord.sport,
         gender: normalizedRecord.gender,
         sportDisplay: normalizedRecord.sport_display,
@@ -875,6 +853,7 @@ columns.forEach(col => {
     return applySoccerPublicReviewFields({
       stat_row: careerStats,
       school: getSchoolAbbrev(player.school), // Use abbreviation
+      school_id: player.schoolId || null,
       sport: player.sport,
       gender: player.gender,
       sport_display: player.sportDisplay,
@@ -927,23 +906,23 @@ records.forEach(record => {
   });
 }
 
-function buildPreparedRecords(records, statsView = 'season') {
+function buildPreparedRecords(records, statsView = 'season', category) {
   let displayRecords = normalizePublicRecordRows(records || []);
   displayRecords = consolidateSeasonRows(displayRecords);
 
   if (statsView === 'career-standard') {
-    return aggregateCareerStats(displayRecords, 4);
+    return aggregateCareerStats(displayRecords, 4, category);
   }
 
   if (statsView === 'career-extended') {
-    return aggregateCareerStats(displayRecords, Infinity);
+    return aggregateCareerStats(displayRecords, Infinity, category);
   }
 
   return displayRecords;
 }
 
-export function prepareSchoolLeaderboard(records, statsView) {
-  return buildPreparedRecords(records, statsView);
+export function prepareSchoolLeaderboard(records, statsView, category) {
+  return buildPreparedRecords(records, statsView, category);
 }
 
 export function schoolLeaderboardValue(record, { sport, category, key }, statsView) {
@@ -1304,14 +1283,16 @@ function renderTableRows(records, startIndex = 0, sportType = 'basketball', hide
         });
       const isActive = record.season === latestSeason;
       const isExtended = currentStatsView === "career-extended" && rawAthleteName.endsWith("*");
-      const displayName = fullName || rawAthleteName || "Unknown";
+      const displayName = (fullName || rawAthleteName || "Unknown")
+        .replace(/\s*\((?:fr|so|jr|sr|7th|8th|9th|10th|11th|12th)\)(?=\s*\*?$)/i, "")
+        .replace(/\s+/g, " ").trim();
       const athleteName = getAthleteDisplayLabel(record, isExtended && !displayName.endsWith("*") ? `${displayName}*` : displayName);
       const profileName = displayName.replace(SOCCER_PUBLIC_REVIEW_MARKER, "").replace(/\*$/, "").trim();
       const profile = profileName && profileName.toLowerCase() !== "unknown" ? buildAthleteProfileHref({
         displayName: profileName, school: record.school, schoolId: record.school_id,
       }) : "";
       const playerCell = profile
-        ? `<a href="${escapeHtml(profile)}">${escapeHtml(athleteName)}</a>`
+        ? `<a class="research-player-name" href="${escapeHtml(profile)}">${escapeHtml(athleteName)}</a>`
         : escapeHtml(athleteName);
       const school = getSchoolAbbrev(record.school);
       const sport = buildSportDisplayLabel(record);

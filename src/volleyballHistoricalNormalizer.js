@@ -18,6 +18,7 @@ const ATHLETE_NAME_KEYS = [
   "name",
 ];
 const GENERAL_FIELD_CONFIG = [
+  { key: "SP", aliases: ["SP", "Sets Played", "Sets"] },
   { key: "GP", aliases: ["GP", "Games Played", "Matches Played", "Matches", "MP"] },
 ];
 const CATEGORY_CONFIGS = buildCategoryConfigs({

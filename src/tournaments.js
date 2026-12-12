@@ -1,6 +1,6 @@
 import { isdCoachHref } from "./isdCoachResumes.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
-import { escapeHtml, sourceLink } from "./archiveUi.js";
+import { escapeHtml } from "./archiveUi.js";
 
 mountPublicTopNav({ active: "tournaments" });
 
@@ -56,15 +56,21 @@ function mountDirectory(data) {
     const selected = data.editions.find(item => item.year === year);
     const label = eventName[event.value];
     const results = get("clercEditionResults");
-    const host = `<p class="clerc-note"><strong>Host</strong> ${escape(schoolName(selected.host))} · ${escape(selected.city)}</p>`;
+    const host = `<div class="clerc-edition-heading">
+      <div><p class="clerc-note">Edition ${escape(selected.edition)} · ${year}</p><h3>${escape(label)}</h3></div>
+      <p><strong>Host</strong><br />${escape(schoolName(selected.host))} · ${escape(selected.city)}</p>
+    </div>`;
     if (!selected.podiums) {
       results.innerHTML = host + '<p>Upcoming edition. Results will be available after the tournament.</p>';
       return;
     }
     const games = (data.results[year] ?? []).filter(game => game.event === event.value);
+    const podium = selected.podiums[event.value];
+    const podiumPanel = `<ol class="clerc-podium" aria-label="${escape(label)} podium">
+      ${podium.map((school, index) => `<li><span>${["Champion", "Runner-up", "Third place"][index]}</span><strong>${escape(school ?? "Unavailable")}</strong></li>`).join("")}
+    </ol>`;
     if (!games.length) {
-      const rows = selected.podiums[event.value].map((school, index) => row([index + 1, escape(school ?? "Unavailable")]));
-      results.innerHTML = host + table(`${year} ${label} podium`, ["Place", "School"], rows) +
+      results.innerHTML = host + podiumPanel +
         (event.value === "cheer" ? "" : '<p class="clerc-note">Game scores and full placings are available for 2024–2026.</p>');
       return;
     }
@@ -75,11 +81,10 @@ function mountDirectory(data) {
     ], team.place === 4 ? "clerc-after-podium" : ""));
     const scores = games.map(game => row([
       escape(game.round), escape(game.teams[0]), game.scores.join("–"), escape(game.teams[1]),
-      game.box ? sourceLink(game.box, "Game details") : "—",
     ]));
-    results.innerHTML = host + table(`${year} ${label} placements`, ["Place", "School", "W", "L", "PPG"], places) +
+    results.innerHTML = host + podiumPanel + table(`${year} ${label} placements`, ["Place", "School", "W", "L", "PPG"], places) +
       `<details class="clerc-game-results"><summary>All ${games.length} game scores</summary>
-        ${table(`${year} ${label} scores`, ["Round", "Team", "Score", "Opponent", "Source"], scores)}
+        ${table(`${year} ${label} scores`, ["Round", "Team", "Score", "Opponent"], scores)}
       </details>` + (year === 2024 && event.value === "girls"
         ? '<p class="clerc-note">Maryland took third in 2024 based on its 54–44 win over Model in the placement game.</p>' : "");
   }
@@ -96,8 +101,7 @@ function mountDirectory(data) {
       const isdTitle = years.find(title => title.school === "ISD" && ["boys", "girls"].includes(title.event));
       const resume = isdTitle ? isdCoachHref(coach.name, "isd", isdTitle.event) : "";
       const details = `<details><summary>${escape(coach.name)}</summary><ul class="clerc-coach-titles">${titles.join("")}</ul>
-        ${resume ? `<p><a class="archive-text-link" href="${escape(resume)}">NPDS coach résumé</a></p>` : ""}
-        ${sourceLink(`https://www.clercclassic.com/coach/?c=${encodeURIComponent(coach.slug)}`, "Clerc Classic coach profile")}</details>`;
+        ${resume ? `<p><a class="archive-text-link" href="${escape(resume)}">NPDS coach résumé</a></p>` : ""}</details>`;
       const events = [...new Set(years.map(title => eventName[title.event]))].join(", ");
       return row([details, years.length, escape(events), [...new Set(years.map(title => title.year))].join(", ")]);
     });
@@ -143,6 +147,19 @@ function mountDirectory(data) {
   renderStandings();
   renderRecords();
   get("clercContent").hidden = false;
+  const views = [...document.querySelectorAll(".clerc-navigation a")];
+  function selectSection() {
+    const active = views.find(link => link.hash === location.hash) || views[0];
+    for (const link of views) {
+      const selected = link === active;
+      get(link.hash.slice(1)).hidden = !selected;
+      if (selected) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+    if (location.hash === active.hash) get(active.hash.slice(1)).scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", selectSection);
+  selectSection();
   get("clercStatus").hidden = true;
 }
 
