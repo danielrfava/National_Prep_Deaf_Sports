@@ -51,7 +51,7 @@ export function mountPublicTopNav({ active = "search", footerActive = active, la
           <summary>Sports</summary><ul>${sportLinks}</ul>
         </details>
         <a href="${basePath}schools.html"${active === "schools" ? ' aria-current="page"' : ""}>Schools</a>
-        <a href="${basePath}tournaments.html"${active === "tournaments" ? ' aria-current="page"' : ""}>Tournaments</a>
+        <a href="${basePath}tournament-archive.html"${active === "tournaments" ? ' aria-current="page"' : ""}>Tournaments</a>
         <a href="${basePath}stats.html"${active === "research" ? ' aria-current="page"' : ""}>Research</a>
       </nav>
     </dialog>`;

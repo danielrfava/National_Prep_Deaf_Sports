@@ -8,6 +8,7 @@ import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { SPORTS, researchHref } from "./archiveCatalog.js";
 import { displayArchiveSeason, escapeHtml, sourceLink } from "./archiveUi.js";
 import { getArchiveSchools, getSchoolSeasons, getSchoolSeasonGames, archiveNameKey, archiveDivision, archiveSportForRecord, archiveTeamForRecord, compareArchiveSeasons } from "./services/publicArchiveService.js";
+import { tournamentFinishesForSchool } from "./tournamentArchiveData.js";
 import { ISD_PREVIEW } from "./archivePreviewData.js";
 
 mountPublicTopNav({ active: "schools" });
@@ -59,6 +60,7 @@ if (!school) {
     division ? `Division ${division.slice(1)}` : "",
   ].filter(Boolean).join(" · ");
   renderSchoolIdentity(school);
+  renderTournamentFinishes(school.id);
   research.href = researchHref({ school: school.id });
   const [teams, players] = await Promise.allSettled([
     getSchoolSeasons(school),
@@ -129,7 +131,42 @@ if (!school) {
       const latest = seasons.find(season => seasonsWithRecords.has(season));
       seasonSelect.value = seasons.includes(initialSeason) ? initialSeason : latest || seasons[0];
       seasonSelect.disabled = false;
+      renderTeamHistory(selection);
       render();
+    }
+
+    function renderTeamHistory(selection) {
+      const host = document.querySelector("#schoolTeamHistory");
+      const seasons = [...new Set([...selection.teams.keys(), ...Object.keys(selection.coaches)])]
+        .filter(Boolean).sort(compareArchiveSeasons);
+      host.hidden = !seasons.length;
+      const program = selection.sport === "basketball" ? selection.gender : selection.sport;
+      host.querySelector("#schoolHistoryRows").innerHTML = `<div class="archive-table-scroll"><table class="archive-table">
+        <thead><tr><th scope="col">Season</th><th scope="col">Team record</th><th scope="col">Head coach</th></tr></thead>
+        <tbody>${seasons.map(season => {
+          const row = selection.teams.get(season);
+          const coach = selection.coaches[season]?.name || row?.coach_name;
+          const resume = coach && isdCoachHref(coach, school.id, program);
+          const coachCell = resume
+            ? `<a class="archive-text-link" href="${escapeHtml(resume)}">${escapeHtml(coach)}</a>`
+            : escapeHtml(coach || "—");
+          const record = row?.public_wins != null && row?.public_losses != null
+            ? `${row.public_wins}–${row.public_losses}${Number(row.public_ties) ? `–${row.public_ties}` : ""}` : "—";
+          const href = new URL(location.href);
+          href.searchParams.set("sport", sportSelect.value);
+          href.searchParams.set("season", season);
+          if (selection.format) href.searchParams.set("football_format", selection.format);
+          else href.searchParams.delete("football_format");
+          return `<tr><th scope="row"><a class="archive-text-link" data-season="${escapeHtml(season)}" href="${escapeHtml(href.search)}">${escapeHtml(displayArchiveSeason(season))}</a></th>
+            <td>${escapeHtml(record)}</td><td>${coachCell}</td></tr>`;
+        }).join("")}</tbody></table></div>`;
+      host.querySelectorAll("[data-season]").forEach(link => link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        seasonSelect.value = link.dataset.season;
+        render();
+        document.querySelector("#schoolSeasonTitle").scrollIntoView({ block: "center" });
+      }));
     }
 
     async function render() {
@@ -165,7 +202,8 @@ if (!school) {
       const ties = Number(record.public_ties || 0);
       recordHost.innerHTML = `<h3>${escapeHtml(record.public_wins)}–${escapeHtml(record.public_losses)}${ties ? `–${ties}` : ""}</h3>
         ${isPreview ? `<p>${ISD_PREVIEW.yards.Passing.toLocaleString()} passing yards · ${ISD_PREVIEW.yards.Rushing.toLocaleString()} rushing yards</p>` : ""}
-        ${sourceLink(record.source_url, "Season source")}`;
+        ${sourceLink(record.source_url, "Season source")}
+        ${record.game_log_is_partial ? "<p>The NPDS game log for this season is incomplete.</p>" : ""}`;
       gamesHost.classList.remove("archive-missing");
       gamesHost.textContent = "Loading game results…";
       try {
@@ -185,6 +223,22 @@ if (!school) {
       }
     }
   }
+}
+
+function renderTournamentFinishes(schoolId) {
+  const finishes = tournamentFinishesForSchool(schoolId);
+  if (!finishes.length) return;
+  document.querySelector("#schoolTournamentHistory").hidden = false;
+  const columns = ["Year", "Tournament", "Event", "Finish", "Championship coach"];
+  document.querySelector("#schoolTournamentRows").innerHTML = `<div class="archive-table-scroll"><table class="archive-table">
+    <thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join("")}</tr></thead>
+    <tbody>${finishes.map(({ series, event, year, place, coach }) => {
+      const query = new URLSearchParams({ series: series.id, event: event.id });
+      return `<tr><td>${year}</td>
+        <th scope="row"><a class="archive-text-link" href="./tournament-archive.html?${escapeHtml(query)}#regionalResults">${escapeHtml(series.label)}</a></th>
+        <td>${escapeHtml(event.label)}</td><td>${["Champion", "Runner-up", "Third"][place - 1]}</td>
+        <td>${escapeHtml(coach || "—")}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
 }
 
 function seasonKey(value) {

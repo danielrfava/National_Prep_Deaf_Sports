@@ -4,6 +4,30 @@ import { ISD_PREVIEW } from "../archivePreviewData.js";
 const seasonFields = "school_slug,school_name,sport,season,coach_name,public_wins,public_losses,public_ties,game_log_coverage_status,source_url";
 const gameFields = "game_date,opponent,location_type,team_score,opponent_score,result,event_name,source_url";
 
+// Both season history and schedule confirm these records. The existing game feed can be partial.
+const isdVerifiedSeasons = [
+  {
+    sport: "girls-softball", season: "25-26", public_wins: 6, public_losses: 13,
+    coach_name: "Christopher Cassel",
+    source_url: "https://www.maxpreps.com/in/indianapolis/indiana-school-for-the-deaf-orioles/softball/25-26/schedule/",
+  },
+  {
+    sport: "girls-volleyball", season: "25-26", public_wins: 16, public_losses: 15,
+    source_url: "https://www.maxpreps.com/in/indianapolis/indiana-school-for-the-deaf-orioles/volleyball/25-26/schedule/",
+  },
+].map(row => ({
+  ...row,
+  school_name: "Indiana School for the Deaf",
+  school_slug: "indiana-school-for-the-deaf",
+  public_ties: 0,
+  game_log_is_partial: true,
+}));
+
+function mergeVerifiedSeasons(rows, verified) {
+  return [...verified, ...rows.filter(row => !verified.some(record =>
+    record.school_slug === row.school_slug && record.sport === row.sport && record.season === row.season))];
+}
+
 async function getRows(request) {
   const { data, error } = await request;
   if (error) throw error;
@@ -68,15 +92,15 @@ export async function getSportSeasons(sport, tab) {
   const term = sport === "track-field" ? "track" : sport;
   const rows = await getRows(supabase.from("vw_school_sport_seasons_website")
     .select(seasonFields).ilike("sport", `%${term}%`).eq("has_public_record", true).limit(1000));
-  return rows.filter(row => archiveSportForRecord(row) === sport &&
+  return mergeVerifiedSeasons(rows, isdVerifiedSeasons).filter(row => archiveSportForRecord(row) === sport &&
     (!tab || archiveTeamForRecord(row) === tab));
 }
 
 export async function getSchoolSeasons(school) {
   const rows = await getRows(supabase.from("vw_school_sport_seasons_website")
     .select(seasonFields).eq("school_name", school.full_name).eq("has_public_record", true).limit(1000));
-  if (!ISD_PREVIEW || school.id !== ISD_PREVIEW.school.id) return rows;
-  return [ISD_PREVIEW.record, ...rows.filter(row => row.sport !== "football" || row.season !== "26-27")];
+  if (school.id !== "isd") return rows;
+  return mergeVerifiedSeasons(rows, ISD_PREVIEW ? [ISD_PREVIEW.record, ...isdVerifiedSeasons] : isdVerifiedSeasons);
 }
 
 export async function getSchoolSeasonGames(record) {

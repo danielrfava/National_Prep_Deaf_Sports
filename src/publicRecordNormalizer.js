@@ -3,13 +3,20 @@ import { applySoccerPublicReviewFields, normalizeHistoricalSoccerRows } from "./
 import { buildSportContextKey, normalizeRecordSportContext, resolveSportContext } from "./sportContext.js";
 import { normalizeHistoricalVolleyballRows } from "./volleyballHistoricalNormalizer.js";
 
+// These girls soccer imports were sourced from boys soccer history pages.
+function isMislabeledSoccerImport(row, context) {
+  if (context.sportKey !== "soccer" || context.genderKey !== "girls") return false;
+  const source = String(row?.history_url || "");
+  return /^https:\/\/www\.maxpreps\.com\/[a-z]{2}\/[^/]+\/[^/]+\/\/soccer\/history\/?$/i.test(source);
+}
+
 export function normalizePublicRecordRows(rows = []) {
   const normalizedRows = (Array.isArray(rows) ? rows : [])
     .map((row, index) => {
       const normalizedRow = normalizeRecordSportContext(row);
       const context = resolveSportContext(normalizedRow?.sport, normalizedRow?.gender);
 
-      if (context.isBasketball && !context.isVarsity) {
+      if ((context.isBasketball && !context.isVarsity) || isMislabeledSoccerImport(normalizedRow, context)) {
         return null;
       }
 
