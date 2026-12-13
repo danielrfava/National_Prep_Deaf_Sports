@@ -1,3 +1,4 @@
+import { mountTournamentTabs } from "./components/tournamentTabs.js";
 import { springTournamentResults } from "./springTournamentResults.js";
 import { escapeHtml } from "./archiveUi.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
@@ -11,6 +12,11 @@ const overview = document.querySelector("#tournamentOverview");
 const eventSelect = document.querySelector("#tournamentEvent");
 const editionSelect = document.querySelector("#tournamentEdition");
 const results = document.querySelector("#tournamentResults");
+const tabs = document.querySelector("#tournamentTabs");
+const coaches = document.querySelector("#tournamentCoaches");
+const schools = document.querySelector("#tournamentSchools");
+const records = document.querySelector("#tournamentMeetRecords");
+let refreshTabs;
 const url = new URL(location.href);
 const pathSeries = TOURNAMENT_PAGES.find(page =>
   page.href.startsWith("tournament/") && `/${page.href}` === url.pathname.replace(/\/$/, ""))?.id;
@@ -50,6 +56,12 @@ if (series.events.some(event => event.id === url.searchParams.get("event"))) {
 }
 
 chooseEvent(url.searchParams.get("year"));
+refreshTabs = mountTournamentTabs(tabs, {
+  scrollTarget: document.querySelector(".tournament-workspace"),
+  onSelect: panel => {
+    editionSelect.closest("label").hidden = panel.id !== "regionalResults" || !editionSelect.options.length;
+  },
+});
 eventSelect.addEventListener("change", () => chooseEvent());
 editionSelect.addEventListener("change", showResults);
 
@@ -73,7 +85,11 @@ function showResults() {
   url.searchParams.set("event", event.id);
   if (year) url.searchParams.set("year", year);
   else url.searchParams.delete("year");
+  url.hash = location.hash;
   history.replaceState(null, "", url);
+  const group = event.id.split("-")[0];
+  const meetRecords = series.id === "cssd" ? cssdMeetRecords[group] : series.id === "berg-seeger" ? bergMeetRecords[group] : null;
+  renderArchiveViews(event, meetRecords);
 
   if (event.id === "basketball-history") {
     results.innerHTML = tournamentTable("CSSD basketball timeline", ["Year", "Milestone"], [
@@ -103,9 +119,6 @@ function showResults() {
   const games = gameResults(series.id, event.id, year);
   const standings = series.id === "berg-seeger" ? bergStandings[event.id]?.[year]
     : series.id === "gpsd" && year === "2024" ? gpsd2024Standings[event.id] : null;
-  const group = event.id.split("-")[0];
-  const meetRecords = series.id === "cssd" ? cssdMeetRecords[group] : series.id === "berg-seeger" ? bergMeetRecords[group] : null;
-
   const springEditions = springTournamentResults[series.id]?.[event.id] || {};
   const springResults = Object.entries(springEditions)
     .filter(([editionYear]) => year === "all" || year === editionYear)
@@ -121,10 +134,38 @@ function showResults() {
     }).join("");
   results.innerHTML = feature + seasonTable + springResults + (rows.length ? sourceCredit(event.source) : "")
     + (games ? tournamentTable("Game results", ["Round", "Team", "Score", "Opponent", "Score"], games.rows, [2, 4]) + sourceCredit(games.source) : "")
-    + (standings ? tournamentTable("Team standings", ["Place", "School", "Points"], standings, [2], true) + sourceCredit("USA Deaf Track & Field") : "")
-    + (meetRecords ? `<details class="tournament-meet-records"${series.id === "cssd" ? " open" : ""}>
-      <summary>${group === "boys" ? "Boys" : "Girls"} meet records</summary>${tournamentTable("Meet record book",
-        ["Event", "Mark", "Athlete or relay", "Date", "Location"], meetRecords, [1])}${sourceCredit("USA Deaf Track & Field")}</details>` : "");
+    + (standings ? tournamentTable("Team standings", ["Place", "School", "Points"], standings, [2], true) + sourceCredit("USA Deaf Track & Field") : "");
+}
+
+function renderArchiveViews(event, meetRecords) {
+  const coachRows = event.rows.filter(row => row[5]).map(([year, champion, , , , coach]) => [coach, champion, year]);
+  const counts = new Map();
+  for (const [, champion, , runnerUp, third] of event.rows) {
+    [champion, runnerUp, third].forEach((school, place) => {
+      if (!school) return;
+      if (!counts.has(school)) counts.set(school, [0, 0, 0]);
+      counts.get(school)[place]++;
+    });
+  }
+  const schoolRows = [...counts].sort(([a, aCounts], [b, bCounts]) =>
+    bCounts[0] - aCounts[0] || bCounts[1] - aCounts[1] || a.localeCompare(b))
+    .map(([school, finishes]) => [school, ...finishes]);
+
+  const views = [
+    [coaches, coachRows.length, () => tournamentTable("Championship coaches by year",
+      ["Coach", "School", "Year"], coachRows) + sourceCredit(event.source)],
+    [schools, schoolRows.length, () => tournamentTable("School finishes across editions",
+      ["School", "Titles", "Runner-up", "Third"], schoolRows, [1, 2, 3],
+      "<p>Totals cover the finishes recorded in the archive for this event.</p>") + sourceCredit(event.source)],
+    [records, meetRecords?.length, () => tournamentTable("Meet record book",
+      ["Event", "Mark", "Athlete or relay", "Date", "Location"], meetRecords, [1]) + sourceCredit("USA Deaf Track & Field")],
+  ];
+
+  for (const [panel, available, render] of views) {
+    tabs.querySelector(`[href="#${panel.id}"]`).hidden = !available;
+    panel.innerHTML = available ? render() : "";
+  }
+  refreshTabs?.();
 }
 
 function gameResults(seriesId, eventId, year) {

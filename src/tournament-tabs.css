@@ -1,0 +1,52 @@
+.public-page.archive-shell.tournament-scorebook {
+  --archive-paper: var(--research-paper);
+  --archive-ink: var(--research-ink);
+  --archive-muted: var(--research-muted);
+  --archive-accent: var(--research-violet);
+  --archive-rule: var(--research-line);
+  --archive-control: #9094a5;
+  --archive-hover: #f0edf9;
+  color: var(--archive-ink);
+  background: #eeedf2;
+  color-scheme: light;
+}
+
+.tournament-scorebook .archive-topbar { background: #1b2035; border-color: #393f57; }
+.tournament-scorebook .archive-topbar .archive-menu-toggle { color: #fff; }
+.tournament-scorebook .archive-menu { color-scheme: light; }
+.tournament-scorebook .archive-masthead > a.archive-text-link { color: var(--research-yellow); }
+.tournament-scorebook .archive-table-scroll { background: var(--research-paper); }
+.tournament-scorebook .archive-table thead th { background: var(--research-navy); color: #fff; }
+.tournament-scorebook .archive-table tbody tr:nth-child(even) { background: #f1eff7; }
+.tournament-scorebook .archive-table tbody tr:hover { background: #e8e2fa; }
+
+.tournament-tabs {
+  flex-wrap: wrap;
+  gap: .2rem;
+  box-shadow: 0 2px 5px rgb(34 40 63 / 8%);
+}
+
+.tournament-tabs a {
+  flex: none;
+  min-height: 44px;
+  padding: .65rem clamp(.5rem, 2vw, 1.05rem);
+  border-bottom: 3px solid transparent;
+  color: var(--research-ink);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tournament-tabs a:hover,
+.tournament-tabs a[aria-current] {
+  color: var(--research-violet);
+  background: #f0edf9;
+}
+
+.tournament-tabs a[aria-current] { border-bottom-color: currentColor; }
+.tournament-tab-panel, .tournament-workspace { scroll-margin-top: 3.6rem; }
+
+@media (max-width: 640px) {
+  .tournament-tabs a { font-size: .875rem; }
+  .tournament-tab-panel, .tournament-workspace { scroll-margin-top: 6.5rem; }
+}

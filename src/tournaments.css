@@ -1,13 +1,8 @@
-.public-page.tournament-scorebook { color: var(--research-ink); background: #eeedf2; color-scheme: light; }
-.tournament-scorebook .public-topbar { background: #1b2035; border-color: #393f57; }
 .clerc-page .clerc-masthead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, .46fr); gap: 1.4rem; align-items: center; }
 .clerc-masthead .clerc-next { display: grid; gap: .42rem; padding-inline-start: 1.2rem; border-inline-start: 2px solid var(--research-yellow); color: #e4e2f0; }
 .clerc-masthead .clerc-next strong { color: var(--research-yellow); }
-.clerc-navigation { gap: .2rem; overflow-x: auto; }
-.clerc-navigation a { flex: none; padding: .7rem clamp(.6rem, 2vw, 1.1rem); min-height: 46px; color: var(--research-ink); text-decoration: none; border-bottom: 3px solid transparent; font-weight: 650; white-space: nowrap; }
-.clerc-navigation a[aria-current] { color: var(--research-violet); border-color: currentColor; background: #f0edf9; }
 .clerc-page #clercContent[hidden], .clerc-page #clercStatus[hidden], .clerc-page .archive-section[hidden] { display: none; }
-.clerc-page .archive-section { scroll-margin-top: 3.3rem; min-width: 0; }
+.clerc-page .archive-section { min-width: 0; }
 .clerc-page .archive-section > p, .clerc-page .clerc-note, .clerc-credit { color: var(--research-muted); }
 .clerc-page .archive-controls { margin: .8rem 0 1rem; }
 .clerc-page .archive-controls label { color: var(--research-muted); }
@@ -19,10 +14,7 @@
 .clerc-podium li { display: grid; gap: .3rem; padding: clamp(.65rem, 2.5vw, 1.25rem); background: var(--research-paper); border-top: 3px solid var(--research-violet); }
 .clerc-podium li:first-child { border-color: #a17615; }
 .clerc-podium li span { color: var(--research-muted); font-size: .8rem; }
-.clerc-page .archive-table-scroll { background: var(--research-paper); }
 .clerc-page .archive-table :is(td, th) { border-color: var(--research-line); }
-.clerc-page .archive-table thead th { background: var(--research-navy); color: #fff; }
-.clerc-page .archive-table tbody tr:nth-child(even) { background: #f1eff7; }
 .clerc-page .archive-table tbody tr:hover, .clerc-page .archive-table tbody tr:focus-within { background: #e8e2fa; }
 .clerc-page tr.clerc-after-podium > * { border-top: 2px solid var(--research-violet); }
 .clerc-page .archive-table a, .clerc-game-results > summary { color: var(--research-violet); }
@@ -32,7 +24,6 @@
 .clerc-credit { font-size: .85rem; border-top: 1px solid var(--research-line); padding-top: .8rem; }
 @media (max-width: 640px) {
   .clerc-page .clerc-masthead { grid-template-columns: minmax(0, 1fr); }
-  .clerc-navigation a { font-size: .85rem; }
   .clerc-page .archive-table :is(th, td) { padding: .6rem .5rem; }
   .clerc-podium li { overflow-wrap: anywhere; }
 }

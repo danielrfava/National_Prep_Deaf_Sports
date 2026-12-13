@@ -1,3 +1,4 @@
+import { mountTournamentTabs } from "./components/tournamentTabs.js";
 import { isdCoachHref } from "./isdCoachResumes.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { escapeHtml } from "./archiveUi.js";
@@ -147,20 +148,8 @@ function mountDirectory(data) {
   renderStandings();
   renderRecords();
   get("clercContent").hidden = false;
-  const views = [...document.querySelectorAll(".clerc-navigation a")];
-  function selectSection() {
-    const active = views.find(link => link.hash === location.hash) || views[0];
-    for (const link of views) {
-      const selected = link === active;
-      get(link.hash.slice(1)).hidden = !selected;
-      if (selected) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    }
-    if (location.hash === active.hash) get(active.hash.slice(1)).scrollIntoView({ block: "start" });
-  }
-  window.addEventListener("hashchange", selectSection);
-  selectSection();
   get("clercStatus").hidden = true;
+  mountTournamentTabs(document.querySelector(".clerc-navigation"));
 }
 
 try {
