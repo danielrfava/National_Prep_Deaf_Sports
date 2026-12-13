@@ -702,6 +702,11 @@ export const tournamentArchive = [
       [2005, "Fremont"],
     ] },
   ] },
+  { id: "boys-volleyball", label: "National Deaf Boys Volleyball", title: "National Deaf Boys Volleyball Tournament", events: [
+    { id: "volleyball", label: "Boys volleyball", source: "MaxPreps school schedules", rows: [
+      [2026, "Model", "", "Maryland"],
+    ] },
+  ] },
   { id: "hoy", label: "Hoy", title: "Hoy Tournament", events: [
     { id: "softball", label: "Softball", source: "Deaf Sports Logos", rows: [
       [2023, "Fremont"],

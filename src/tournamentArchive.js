@@ -1,3 +1,4 @@
+import { springTournamentResults } from "./springTournamentResults.js";
 import { escapeHtml } from "./archiveUi.js";
 import { mountPublicTopNav } from "./components/publicTopNav.js";
 import { TOURNAMENT_PAGES, tournamentHref } from "./tournamentPages.js";
@@ -31,6 +32,8 @@ const descriptions = {
   cssd: "The Central States Schools for the Deaf tournament began with basketball in 1925 at Indiana School for the Deaf. The eastern tournament kept the CSSD name when the western tournament became GPSD in 1989.",
   esdaa: "The Eastern Schools for the Deaf Athletic Association kept separate Division I and Division II records for some sports. The archive includes results from both divisions where published.",
   gpsd: "The Great Plains Schools for the Deaf conference formed in 1989. Its members compete in regional tournaments.",
+  hoy: "The Hoy archive includes historical baseball champions and softball results. Hoy softball shared its April weekend with National Deaf Boys Volleyball in 2025 and 2026.",
+  "boys-volleyball": "The National Deaf Boys Volleyball Tournament shared its April weekend with Hoy softball in 2025 and 2026.",
 };
 
 index.innerHTML = [...tournamentArchive].sort((a, b) => a.label.localeCompare(b.label)).map(item => {
@@ -52,7 +55,9 @@ editionSelect.addEventListener("change", showResults);
 
 function chooseEvent(requestedYear) {
   const event = series.events.find(item => item.id === eventSelect.value);
-  const years = event.rows.map(([year]) => String(year));
+  const springYears = Object.keys(springTournamentResults[series.id]?.[event.id] || {});
+  const years = [...new Set([...event.rows.map(([year]) => String(year)), ...springYears])]
+    .sort((a, b) => Number(b) - Number(a));
   editionSelect.replaceChildren(...years.map(year => new Option(year, year)));
   if (years.length) editionSelect.append(new Option("All editions", "all"));
   editionSelect.closest("label").hidden = !years.length;
@@ -93,7 +98,7 @@ function showResults() {
       <p class="tournament-feature-title">${escapeHtml(edition[1])}</p></div>
     ${details ? `<dl>${details}</dl>` : ""}
   </div>` : "";
-  const seasonTable = year === "all" ? tournamentTable(event.label + " champions",
+  const seasonTable = year === "all" && rows.length ? tournamentTable(event.label + " champions",
     visible.map(i => columns[i]), rows.map(row => visible.map(i => row[i]))) : "";
   const games = gameResults(series.id, event.id, year);
   const standings = series.id === "berg-seeger" ? bergStandings[event.id]?.[year]
@@ -101,7 +106,20 @@ function showResults() {
   const group = event.id.split("-")[0];
   const meetRecords = series.id === "cssd" ? cssdMeetRecords[group] : series.id === "berg-seeger" ? bergMeetRecords[group] : null;
 
-  results.innerHTML = feature + seasonTable + (rows.length ? sourceCredit(event.source) : "")
+  const springEditions = springTournamentResults[series.id]?.[event.id] || {};
+  const springResults = Object.entries(springEditions)
+    .filter(([editionYear]) => year === "all" || year === editionYear)
+    .sort(([a], [b]) => Number(b) - Number(a))
+    .map(([editionYear, game]) => {
+      const meta = [game.dates, game.host].filter(Boolean).join(" · ");
+      const note = event.rows.some(([titleYear]) => String(titleYear) === editionYear)
+        ? "Published tournament scores shown below."
+        : "Published tournament scores shown below. The champion is unconfirmed.";
+      return tournamentTable(`${editionYear} game results`,
+        ["Date", "Round", "Team", "Score", "Opponent", "Score"], game.rows, [3, 5], false,
+        `<p>${escapeHtml(meta)}. ${escapeHtml(note)}</p>`) + sourceCredit(game.source);
+    }).join("");
+  results.innerHTML = feature + seasonTable + springResults + (rows.length ? sourceCredit(event.source) : "")
     + (games ? tournamentTable("Game results", ["Round", "Team", "Score", "Opponent", "Score"], games.rows, [2, 4]) + sourceCredit(games.source) : "")
     + (standings ? tournamentTable("Team standings", ["Place", "School", "Points"], standings, [2], true) + sourceCredit("USA Deaf Track & Field") : "")
     + (meetRecords ? `<details class="tournament-meet-records"${series.id === "cssd" ? " open" : ""}>
@@ -120,8 +138,8 @@ function gameResults(seriesId, eventId, year) {
   return null;
 }
 
-function tournamentTable(label, columns, rows, numbers = [], showPodium = false) {
-  return `<h3>${escapeHtml(label)}</h3>
+function tournamentTable(label, columns, rows, numbers = [], showPodium = false, intro = "") {
+  return `<h3>${escapeHtml(label)}</h3>${intro}
     <div class="archive-table-scroll" role="region" tabindex="0" aria-label="${escapeHtml(label)}">
       <table class="archive-table">
         <thead><tr>${columns.map(column => `<th scope="col">${escapeHtml(column)}</th>`).join("")}</tr></thead>
