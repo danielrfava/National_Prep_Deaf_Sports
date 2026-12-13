@@ -135,17 +135,4 @@
 
 .tournament-controls label[hidden] { display: none; }
 
-.tournament-meet-records {
-  margin-block-start: 1.25rem;
-  padding-block-start: .65rem;
-  border-block-start: 1px solid var(--archive-rule);
-}
-
-.tournament-meet-records summary {
-  padding-block: .65rem;
-  color: var(--archive-accent);
-  cursor: pointer;
-  font-weight: 650;
-}
-
 .tournament-after-podium > * { border-block-start: 3px solid var(--archive-control); }

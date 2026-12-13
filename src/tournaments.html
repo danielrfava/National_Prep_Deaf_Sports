@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./archive-pages.css" />
     <link rel="stylesheet" href="./research-views.css" />
     <link rel="stylesheet" href="./tournaments.css" />
+    <link rel="stylesheet" href="/tournament-tabs.css" />
   </head>
   <body class="public-page archive-shell research-page tournament-scorebook">
     <header data-public-nav></header>
@@ -25,7 +26,7 @@
           <span>Model Secondary School for the Deaf<br />Washington, D.C.</span>
         </aside>
       </header>
-      <nav class="research-toolbar clerc-navigation" aria-label="Clerc Classic sections">
+      <nav class="research-toolbar tournament-tabs clerc-navigation" aria-label="Clerc Classic sections">
         <a href="./tournament-archive.html">All tournaments</a>
         <a href="#editions">Results</a>
         <a href="#coaches">Coaches</a>
@@ -34,7 +35,7 @@
       </nav>
       <p id="clercStatus" role="status">Loading tournament records…</p>
       <div id="clercContent" hidden>
-        <section id="editions" class="archive-section" aria-labelledby="editionsTitle">
+        <section id="editions" class="archive-section tournament-tab-panel" aria-labelledby="editionsTitle">
           <h2 id="editionsTitle">Edition scorebook</h2>
           <div class="archive-controls">
             <label>Edition <select id="clercEdition"></select></label>
@@ -46,7 +47,7 @@
           </div>
           <div id="clercEditionResults" aria-live="polite"></div>
         </section>
-        <section id="coaches" class="archive-section" aria-labelledby="coachesTitle">
+        <section id="coaches" class="archive-section tournament-tab-panel" aria-labelledby="coachesTitle">
           <h2 id="coachesTitle">Coach championships</h2>
           <p>Tournament titles by event. Select a coach to see the title years and schools.</p>
           <div class="archive-controls">
@@ -59,7 +60,7 @@
           </div>
           <div id="clercCoaches"></div>
         </section>
-        <section id="standings" class="archive-section" aria-labelledby="standingsTitle">
+        <section id="standings" class="archive-section tournament-tab-panel" aria-labelledby="standingsTitle">
           <h2 id="standingsTitle">School win–loss records</h2>
           <p>Clerc Classic basketball results through 2026, ranked by the published win percentage.</p>
           <div class="archive-controls">
@@ -70,7 +71,7 @@
           <div id="clercStandings"></div>
           <p id="clercStandingsNote" class="clerc-note"></p>
         </section>
-        <section id="records" class="archive-section" aria-labelledby="recordsTitle">
+        <section id="records" class="archive-section tournament-tab-panel" aria-labelledby="recordsTitle">
           <h2 id="recordsTitle">Basketball records</h2>
           <p>Player and team marks from the tournament’s published record book through 2026.</p>
           <div class="archive-controls">
