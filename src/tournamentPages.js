@@ -7,6 +7,7 @@ export const TOURNAMENT_PAGES = [
   { id: "gpsd", label: "GPSD", href: "tournament/gpsd" },
   { id: "hoy", label: "Hoy", href: "tournament/hoy" },
   { id: "mason-dixon", label: "Mason-Dixon", href: "tournament/mason-dixon" },
+  { id: "boys-volleyball", label: "National Deaf Boys Volleyball", href: "tournament/boys-volleyball" },
   { id: "western-states", label: "Western States Basketball Classic", href: "tournament/western-states" },
   { id: "willigan", label: "Willigan Wrestling", href: "tournament/willigan" },
 ];
