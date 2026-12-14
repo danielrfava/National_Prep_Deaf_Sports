@@ -132,3 +132,42 @@
   letter-spacing: -.015em;
 }
 .school-scoreboard .school-masthead h1 { font-size: clamp(2rem, 6vw, 4rem); }
+
+.school-profile .research-main {
+  margin-block-start: clamp(.6rem, 1.5vw, 1.1rem);
+  row-gap: clamp(.85rem, 1.8vw, 1.25rem);
+}
+
+.school-profile .school-masthead {
+  gap: clamp(.65rem, 2vw, 1.2rem);
+  padding: clamp(.7rem, 1.8vw, 1.2rem) clamp(.8rem, 2.5vw, 1.7rem);
+}
+
+.school-profile .school-mark {
+  width: clamp(2.75rem, 6.5vw, 4.25rem);
+  font-size: clamp(.85rem, 2.2vw, 1.2rem);
+}
+
+.school-masthead-copy { min-width: 0; }
+
+.school-profile .school-masthead h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.55rem, 4.5vw, 3rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.school-profile .school-masthead p { margin: .2rem 0 0; }
+.school-profile .school-masthead p:empty { display: none; }
+
+.school-masthead-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem 1rem;
+  font-size: .875rem;
+}
+
+.school-profile .school-masthead-links a { color: var(--research-yellow); }
+.school-profile .school-masthead-links a:focus-visible { outline-color: var(--research-yellow); }

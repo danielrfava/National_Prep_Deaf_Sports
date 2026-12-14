@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="./research-views.css" />
     <link rel="stylesheet" href="./school-scoreboard.css" />
   </head>
-  <body class="public-page archive-shell research-page school-scoreboard">
+  <body class="public-page archive-shell research-page school-scoreboard school-profile">
     <header data-public-nav></header>
     <main class="public-main archive-page research-main">
         <header class="archive-masthead school-masthead research-masthead">
@@ -17,10 +17,13 @@
             <span id="schoolInitials"></span>
             <img id="schoolLogo" alt="" hidden referrerpolicy="no-referrer" />
           </div>
-          <div>
-            <h1 id="schoolTitle">School archive</h1><p id="schoolDetails"></p>
-            <p id="schoolColors" hidden></p>
-            <p><a id="schoolTrophyRoom" class="archive-text-link" href="./school-championships.html" hidden>Trophy room</a></p>
+          <div class="school-masthead-copy">
+            <h1 id="schoolTitle">School archive</h1>
+            <p id="schoolDetails"></p>
+            <div class="school-masthead-links">
+              <p id="schoolColors" hidden></p>
+              <a id="schoolTrophyRoom" class="archive-text-link" href="./school-championships.html" hidden>Trophy room</a>
+            </div>
           </div>
         </header>
         <div id="schoolSportLayout" class="school-sport-layout">
