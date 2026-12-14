@@ -5,8 +5,8 @@ import { fetchSportsRecords } from "./services/sportsService.js";
 import { resolveSportContext } from "./sportContext.js";
 
 const metrics = {
-  basketball: [["Points", "pts"], ["Rebounds", "reb"], ["Assists", "ast"]],
-  volleyball: [["Kills", "k"], ["Digs", "dig"], ["Assists", "ast"]],
+  basketball: [["Points", "pts"], ["Rebounds", "reb"], ["Assists", "ast"], ["Steals", "stl"]],
+  volleyball: [["Kills", "k"], ["Digs", "dig"], ["Assists", "ast"], ["Aces", "ace"], ["Blocks", "blk"]],
   football: [["Passing yards", "yds", "passing"], ["Rushing yards", "yds", "rushing"]],
   soccer: [["Goals", "g"], ["Assists", "a"]],
   baseball: [["Hits", "h", "batting"], ["Home runs", "hr", "batting"]],

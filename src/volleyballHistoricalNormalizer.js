@@ -64,7 +64,7 @@ const CATEGORY_CONFIGS = buildCategoryConfigs({
       { key: "BA", aliases: ["BA", "Block Assists"] },
       { key: "BE", aliases: ["BE", "Block Errors"] },
       { key: "BS", aliases: ["BS", "Block Solos", "Solo Blocks"] },
-      { key: "Tot Blks", aliases: ["Tot Blks", "Tot Blk", "Total Blocks"] },
+      { key: "Tot Blks", aliases: ["Tot Blks", "Tot Blk", "Total Blocks", "BLK", "Blocks"] },
       { key: "B/M", aliases: ["B/M", "Blocks Per Match"] },
       { key: "B/S", aliases: ["B/S", "Blocks Per Set"] },
     ],
