@@ -1,7 +1,7 @@
 export const SPORTS = Object.freeze([
   { id: "baseball", label: "Baseball" },
   { id: "basketball", label: "Basketball", choices: [["boys", "Boys"], ["girls", "Girls"]] },
-  { id: "football", label: "Football", choices: [["8-man", "8-Man"], ["6-man", "6-Man"], ["11-man", "11-Man Archive"]] },
+  { id: "football", label: "Football", choices: [["8-man", "8-Man"], ["6-man", "6-Man"], ["11-man", "11-Man Archive"], ["unknown", "Format unverified"]] },
   { id: "soccer", label: "Soccer" },
   { id: "softball", label: "Softball" },
   { id: "track-field", label: "Track & Field" },

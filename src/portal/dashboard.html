@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>School Dashboard - NPDS</title>
   <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="portal-tabs.css" />
   <style>
     :root { --bg:#0b1118; --surface:#131d2a; --surface2:#0f1a28; --border:#2b3b4f; --text:#e6edf5; --muted:#9fb0c3; --accent:#17b897; --warn:#f8cf7b; --danger:#f28b82; }
     body { background: radial-gradient(1200px 700px at 20% -10%, #1b2b3b 0%, rgba(27,43,59,0) 55%), radial-gradient(900px 500px at 110% 10%, #16303f 0%, rgba(22,48,63,0) 50%), var(--bg); color: var(--text); min-height: 100vh; }
@@ -21,15 +22,18 @@
     .chip { display: inline-flex; align-items: center; border: 1px solid #30445b; border-radius: 999px; padding: 5px 10px; background: #0f1a28; color: #c8d7e7; font-size: .75rem; font-weight: 700; }
     .chip.ok { border-color: rgba(23,184,151,.48); background: rgba(23,184,151,.16); color: #b6f5e8; }
     .chip.warn { border-color: rgba(248,207,123,.42); background: rgba(248,207,123,.16); color: #f8e8bd; }
-    .kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+    .kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
     .kpi { border: 1px solid #2a3b4f; border-radius: 12px; background: #111d2b; padding: 10px; display: grid; gap: 4px; min-height: 90px; }
     .kpi .l { margin: 0; color: #9db1c5; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
     .kpi .v { margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1; }
     .kpi .f { margin: 0; color: #8fa6bc; font-size: .75rem; }
     .quick-actions { display: flex; flex-wrap: wrap; gap: 7px; }
     .quick-btn { text-decoration: none; border: 1px solid #2d4158; border-radius: 10px; background: #101c2a; color: #dfeaf7; padding: 7px 11px; font-size: .77rem; font-weight: 800; line-height: 1; transition: .18s; }
+    .quick-btn { min-height: 44px; display: inline-flex; align-items: center; }
+    .quick-btn[href="submit-game.html"] { background: #b6f5e8; color: #102d2a; }
+    .quick-btn[href="submit-game.html"]:hover { background: #91e6d5; }
     .quick-btn:hover { border-color: var(--accent); background: #122233; transform: translateY(-1px); }
-    .grid { display: grid; grid-template-columns: minmax(290px,360px) minmax(0,1fr); gap: 12px; align-items: start; }
+    .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(290px,360px); gap: 12px; align-items: start; }
     .left-rail { display: grid; gap: 12px; align-content: start; }
     .insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
     .insights li { border: 1px solid #2a3b4f; background: #111d2b; border-radius: 10px; padding: 8px 10px; font-size: .82rem; line-height: 1.3; color: #d8e6f5; }
@@ -117,15 +121,16 @@
           <div class="brand-tag">School Dashboard</div>
         </div>
       </a>
-      <nav class="nav">
-        <a class="nav-link" href="submit-game.html">Submit Stats</a>
-        <a class="nav-link" href="../stats.html">Public Records</a>
-      </nav>
       <button id="logoutBtn" class="logout" type="button">Logout</button>
     </div>
   </header>
 
   <main class="shell">
+    <nav class="portal-page-tabs" aria-label="School portal">
+      <a href="dashboard.html" aria-current="page">Dashboard</a>
+      <a href="submit-game.html">Submit stats</a>
+      <a href="school-data.html">School data</a>
+    </nav>
     <section class="panel hero">
       <div class="hero-head">
         <h1 class="title">School Dashboard</h1>
@@ -137,16 +142,12 @@
       <div id="accountStatusBanner" class="staff-banner info" hidden></div>
       <div id="dashboardQuickActions" class="quick-actions">
         <a href="submit-game.html" class="quick-btn">Submit Stats</a>
-        <a href="../stats.html" class="quick-btn">Public School Page</a>
-        <a href="school-data.html" class="quick-btn" id="schoolDataLink">School Data</a>
-        <a href="#insightsPanel" class="quick-btn">Missing Data</a>
+        <a href="../schools.html" id="dashboardPublicSchool" class="quick-btn">Public school page</a>
       </div>
       <div id="dashboardKpis" class="kpis">
         <article class="kpi"><p class="l">Pending</p><p class="v" id="kpiPending">0</p><p class="f">Needs review</p></article>
         <article class="kpi"><p class="l">Approved</p><p class="v" id="kpiApproved">0</p><p class="f">Published</p></article>
         <article class="kpi"><p class="l">Rejected</p><p class="v" id="kpiRejected">0</p><p class="f">Needs fixes</p></article>
-        <article class="kpi"><p class="l">Sports With Data</p><p class="v" id="kpiSports">0</p><p class="f">Coverage</p></article>
-        <article class="kpi"><p class="l">Missing Sports</p><p class="v" id="kpiMissing">0</p><p class="f">Gaps</p></article>
       </div>
     </section>
 
@@ -159,9 +160,21 @@
     </section>
 
     <div id="dashboardGrid" class="grid">
+      <section class="panel">
+        <div class="head toolbar">
+          <div><h2>Recent Submissions</h2><p>Status and review flow.</p></div>
+          <div class="tabs" aria-label="Submission status filters">
+            <button class="tab active" type="button" data-status="all" aria-pressed="true">All</button>
+            <button class="tab" type="button" data-status="pending" aria-pressed="false">Pending</button>
+            <button class="tab" type="button" data-status="approved" aria-pressed="false">Approved</button>
+            <button class="tab" type="button" data-status="rejected" aria-pressed="false">Rejected</button>
+          </div>
+        </div>
+        <div class="body"><div id="submissions" class="list"><div class="empty">Loading submissions...</div></div></div>
+      </section>
       <div class="left-rail">
         <section id="insightsPanel" class="panel">
-          <div class="head"><h2>School Intelligence</h2><p>What needs attention now.</p></div>
+          <div class="head"><h2>School data summary</h2><p>Coverage and account activity.</p></div>
           <div class="body">
             <ul id="insights" class="insights"><li>Loading insights...</li></ul>
           </div>
@@ -191,19 +204,6 @@
           </div>
         </section>
       </div>
-
-      <section class="panel">
-        <div class="head toolbar">
-          <div><h2>Recent Submissions</h2><p>Status and review flow.</p></div>
-          <div class="tabs" aria-label="Submission status filters">
-            <button class="tab active" type="button" data-status="all">All</button>
-            <button class="tab" type="button" data-status="pending">Pending</button>
-            <button class="tab" type="button" data-status="approved">Approved</button>
-            <button class="tab" type="button" data-status="rejected">Rejected</button>
-          </div>
-        </div>
-        <div class="body"><div id="submissions" class="list"><div class="empty">Loading submissions...</div></div></div>
-      </section>
     </div>
   </main>
 

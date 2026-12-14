@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Submission Engine - NPDS Portal</title>
   <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="portal-tabs.css" />
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root {
@@ -1063,13 +1064,15 @@
           <div class="brand-tag">School Submission Portal</div>
         </div>
       </div>
-      <nav class="nav">
-        <a class="nav-link" href="dashboard.html">&larr; Back to Dashboard</a>
-      </nav>
     </div>
   </header>
 
   <main class="portal-shell">
+    <nav class="portal-page-tabs" aria-label="School portal">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="submit-game.html" aria-current="page">Submit stats</a>
+      <a href="school-data.html">School data</a>
+    </nav>
     <div class="portal-page-header">
       <h1>Submission Engine</h1>
       <p>
