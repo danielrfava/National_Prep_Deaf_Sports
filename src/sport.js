@@ -13,7 +13,11 @@ const title = document.querySelector("#sportTitle");
 const description = document.querySelector("#sportDescription");
 const tabs = document.querySelector("#sportTabs");
 const status = document.querySelector("#standingStatus");
-const seasonSelect = document.querySelector("#standingSeason");
+const seasonPicker = document.querySelector("#standingSeasons");
+const seasonList = document.querySelector("#standingSeasonList");
+const newer = document.querySelector("#newerSeasons");
+const older = document.querySelector("#olderSeasons");
+let selectedSeason = "";
 const divisionSelect = document.querySelector("#standingDivision");
 const standings = document.querySelector("#standings");
 const research = document.querySelector("#sportResearch");
@@ -57,7 +61,6 @@ if (facts.length) {
   });
 }
 
-seasonSelect.disabled = true;
 const hasDivisions = sport.id !== "track-field";
 divisionSelect.closest("label").hidden = !hasDivisions;
 divisionSelect.value = hasDivisions ? archiveDivision(params.get("division")) : "";
@@ -70,6 +73,7 @@ const [seasonRequest, schoolRequest] = await Promise.allSettled([
 ]);
 const schools = schoolRequest.value || [];
 const byName = new Map(schools.map(school => [archiveNameKey(school.full_name), school]));
+const byId = new Map(schools.map(school => [school.id, school]));
 
 if (seasonRequest.status === "rejected") {
   status.textContent = "Standings are temporarily unavailable.";
@@ -77,23 +81,52 @@ if (seasonRequest.status === "rejected") {
   divisionSelect.addEventListener("change", () => renderSchoolDirectory([]));
   renderSchoolDirectory([]);
 } else {
-  const seasons = [...new Set(seasonRequest.value.map(row => row.season))].sort(compareArchiveSeasons);
-  seasonSelect.replaceChildren(...(seasons.length ? seasons : [params.get("season") || ""]).map(value =>
-    new Option(value ? displayArchiveSeason(value) : "No verified seasons", value)
-  ));
   const requestedSeason = params.get("season");
-  if (requestedSeason && !seasons.includes(requestedSeason)) {
-    seasonSelect.add(new Option(displayArchiveSeason(requestedSeason), requestedSeason));
-  }
-  if (requestedSeason) seasonSelect.value = requestedSeason;
-  seasonSelect.disabled = !seasons.length;
-  seasonSelect.addEventListener("change", render);
+  const seasons = [...new Set(seasonRequest.value.map(row => row.season).concat(requestedSeason || []).filter(Boolean))]
+    .sort(compareArchiveSeasons);
+  selectedSeason = requestedSeason || seasons[0] || "";
+  mountSeasonStrip(seasons);
   divisionSelect.addEventListener("change", render);
   render();
 }
 
+function mountSeasonStrip(seasons) {
+  if (!seasons.length) return;
+  seasonPicker.hidden = false;
+  const buttons = seasons.map(season => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = displayArchiveSeason(season);
+    button.setAttribute("aria-pressed", String(season === selectedSeason));
+    button.addEventListener("click", () => {
+      seasonList.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      selectedSeason = season;
+      render();
+    });
+    return button;
+  });
+  seasonList.replaceChildren(...buttons);
+
+  function updateArrows() {
+    const overflow = seasonList.scrollWidth > seasonList.clientWidth + 1;
+    newer.disabled = !overflow || seasonList.scrollLeft <= 1;
+    older.disabled = !overflow || seasonList.scrollLeft + seasonList.clientWidth >= seasonList.scrollWidth - 1;
+  }
+  newer.addEventListener("click", () => seasonList.scrollBy({ left: -seasonList.clientWidth * .8 }));
+  older.addEventListener("click", () => seasonList.scrollBy({ left: seasonList.clientWidth * .8 }));
+  seasonList.addEventListener("scroll", updateArrows, { passive: true });
+  new ResizeObserver(updateArrows).observe(seasonList);
+
+  const active = buttons[seasons.indexOf(selectedSeason)];
+  if (active && active.offsetLeft + active.offsetWidth > seasonList.clientWidth) {
+    seasonList.scrollLeft = active.offsetLeft - Math.round(seasonList.clientWidth / 2);
+  }
+  updateArrows();
+}
+
 function render() {
-  const season = seasonSelect.value;
+  const season = selectedSeason;
   const division = divisionSelect.value;
   const url = new URL(location.href);
   for (const [key, value] of [["season", season], ["division", division]]) {
@@ -113,7 +146,7 @@ function render() {
 
   const rows = seasonRequest.value.filter(row => row.season === season).map(row => ({
     ...row,
-    school: byName.get(archiveNameKey(row.school_name)),
+    school: byId.get(row.school_id) || byName.get(archiveNameKey(row.school_name)),
     percentage: winsPercentage(row),
   })).filter(row => !division || archiveDivision(row.school?.division) === division)
     .sort((a, b) => (b.percentage ?? -1) - (a.percentage ?? -1) || a.school_name.localeCompare(b.school_name));
@@ -126,7 +159,8 @@ function render() {
     return;
   }
   status.textContent = `${rows.length} ${rows.length === 1 ? "team" : "teams"} with published records.${
-    tab?.[0] === "unknown" ? " Football format is unverified for these records." : ""}`;
+    tab?.[0] === "unknown" ? " Football format is unverified for these records." : ""}${
+    rows.some(row => row.archive_snapshot) ? " Includes MaxPreps team records captured December 14, 2026." : ""}`;
   const football = sport.id === "football";
   standings.innerHTML = `<div class="archive-table-scroll"><table class="archive-table">
     <thead><tr><th scope="col">School</th><th scope="col">W</th><th scope="col">L</th>
