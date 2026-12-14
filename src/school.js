@@ -17,7 +17,7 @@ mountPublicTopNav({ active: "schools" });
 const params = new URLSearchParams(location.search);
 const title = document.querySelector("#schoolTitle");
 const details = document.querySelector("#schoolDetails");
-const sportSelect = document.querySelector("#schoolSports");
+const sportNav = document.querySelector("#schoolSports");
 const seasonSelect = document.querySelector("#schoolSeason");
 const status = document.querySelector("#schoolStatus");
 const recordHost = document.querySelector("#schoolRecord");
@@ -104,11 +104,9 @@ if (!school) {
   if (!competitions.size) {
     showMissingRecord(teams.status === "rejected" && players.status === "rejected"
       ? "School records are temporarily unavailable." : "No team or player records are on file yet.");
-    sportSelect.options[0].textContent = "No sports on file";
   } else {
     const updateLeaders = mountSchoolLeaderboard(school);
     const ordered = [...competitions].sort(([, a], [, b]) => a.label.localeCompare(b.label, "en", { numeric: true }));
-    sportSelect.replaceChildren(...ordered.map(([value, item]) => new Option(item.label, value)));
     const requestedFormat = params.get("football_format");
     const requested = ordered.find(([key, item]) =>
       key === requestedSport ||
@@ -116,16 +114,55 @@ if (!school) {
         (!requestedFormat || item.format === requestedFormat)));
     const preferredFootball = requestedSport === "football" && !requestedFormat &&
       ordered.find(([, item]) => item.format === "8-man");
-    sportSelect.value = (preferredFootball || requested || ordered[0])[0];
-    sportSelect.disabled = false;
-    document.querySelector("#schoolLeaderboard").hidden = false;
+    let activeSport = (preferredFootball || requested || ordered[0])[0];
     let revision = 0;
-    sportSelect.addEventListener("change", () => chooseSeason());
+    const sportLinks = new Map(ordered.map(([key, item]) => {
+      const link = document.createElement("a");
+      const url = new URL(location.href);
+      url.searchParams.set("sport", key);
+      url.searchParams.delete("season");
+      if (item.format) url.searchParams.set("football_format", item.format);
+      else url.searchParams.delete("football_format");
+      url.hash = "";
+      link.href = url;
+      link.textContent = item.label;
+      link.addEventListener("click", event => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (key === activeSport) return;
+        history.pushState(null, "", link.href);
+        activeSport = key;
+        chooseSeason();
+      });
+      return [key, link];
+    }));
+    sportNav.replaceChildren(...sportLinks.values());
+    document.querySelector("#schoolSportIndex").hidden = false;
+    document.querySelector("#schoolSportLayout").classList.add("has-sports");
+    document.querySelector("#schoolLeaderboard").hidden = false;
     seasonSelect.addEventListener("change", render);
+    window.addEventListener("popstate", () => {
+      const restored = new URLSearchParams(location.search);
+      if (!competitions.has(restored.get("sport"))) return;
+      activeSport = restored.get("sport");
+      chooseSeason(seasonKey(restored.get("season")));
+    });
     chooseSeason(seasonKey(params.get("season")));
 
     function chooseSeason(initialSeason = "") {
-      const selection = competitions.get(sportSelect.value);
+      const selection = competitions.get(activeSport);
+      const selectedLink = sportLinks.get(activeSport);
+      for (const link of sportLinks.values()) {
+        if (link === selectedLink) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      if (sportNav.scrollWidth > sportNav.clientWidth) {
+        const strip = sportNav.getBoundingClientRect();
+        const selected = selectedLink.getBoundingClientRect();
+        if (selected.left < strip.left) sportNav.scrollLeft += selected.left - strip.left;
+        else if (selected.right > strip.right) sportNav.scrollLeft += selected.right - strip.right;
+      }
+      document.querySelector("#schoolSeasonTitle").textContent = `${selection.label} season record`;
       const seasonsWithData = new Set([...selection.teams.keys(), ...selection.players.map(row => row.season)].filter(Boolean));
       const seasonsWithRecords = new Set([...seasonsWithData, ...Object.keys(selection.coaches)]);
       const seasons = selectableSchoolSeasons(seasonsWithRecords);
@@ -157,7 +194,7 @@ if (!school) {
           const record = row?.public_wins != null && row?.public_losses != null
             ? `${row.public_wins}–${row.public_losses}${Number(row.public_ties) ? `–${row.public_ties}` : ""}` : "—";
           const href = new URL(location.href);
-          href.searchParams.set("sport", sportSelect.value);
+          href.searchParams.set("sport", activeSport);
           href.searchParams.set("season", season);
           if (selection.format) href.searchParams.set("football_format", selection.format);
           else href.searchParams.delete("football_format");
@@ -174,7 +211,7 @@ if (!school) {
     }
 
     async function render() {
-      const selection = competitions.get(sportSelect.value);
+      const selection = competitions.get(activeSport);
       const season = seasonSelect.value;
       const record = selection.teams.get(season);
       const current = ++revision;
@@ -186,7 +223,7 @@ if (!school) {
       const coachName = resumeHref ? `<a class="archive-text-link" href="${escapeHtml(resumeHref)}">${escapeHtml(coach.name)}</a>` : escapeHtml(coach?.name);
       coachHost.innerHTML = coach ? `Coach ${coachName}${coach.source ? ` · ${sourceLink(coach.source, "John Harrell")}` : ""}` : "";
       const url = new URL(location.href);
-      url.searchParams.set("sport", sportSelect.value);
+      url.searchParams.set("sport", activeSport);
       url.searchParams.set("season", season);
       if (selection.format) url.searchParams.set("football_format", selection.format);
       else url.searchParams.delete("football_format");

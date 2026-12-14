@@ -16,10 +16,70 @@
 .school-scoreboard .school-mark { color: var(--school-accent, var(--research-yellow)); border-color: #77798c; background: #191f33; }
 .school-scoreboard .school-mark[hidden] { display: none; }
 .school-scoreboard #schoolColors { color: var(--school-accent, var(--research-yellow)); }
-.school-scoreboard .school-sport-controls {
+.school-sport-layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: .65rem 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.school-sport-layout.has-sports {
+  grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 3.25rem);
+}
+
+.school-sport-detail { display: grid; gap: clamp(1rem, 3vw, 1.85rem); min-width: 0; }
+
+.school-sport-index {
+  position: sticky;
+  top: 1rem;
+  border-block-start: 3px solid var(--research-violet);
+}
+
+.school-sport-index h2 {
+  margin: 0;
+  padding: .85rem 0 .5rem;
+  color: var(--research-muted);
+  font-size: .95rem;
+}
+
+.school-sport-index nav {
+  display: grid;
+  max-height: 75svh;
+  overflow: auto;
+}
+
+.school-sport-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border-inline-start: 3px solid transparent;
+  border-block-end: 1px solid var(--research-line);
+  color: var(--research-ink);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.school-sport-index a:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--research-violet);
+  background: #f0edf9;
+}
+
+.school-sport-index a:focus-visible { outline-offset: -3px; }
+.school-sport-index a[aria-current] { border-inline-start-color: var(--research-violet); }
+.school-scoreboard .school-sport-controls label { width: min(100%, 16rem); }
+
+@media (max-width: 720px) {
+  .school-sport-layout.has-sports { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .school-sport-index { position: static; }
+  .school-sport-index nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    max-height: none;
+    overscroll-behavior-inline: contain;
+  }
+  .school-sport-index a { border-inline-start: 0; border-block-end-width: 3px; }
+  .school-sport-index a[aria-current] { border-block-end-color: var(--research-violet); }
 }
 .school-scoreboard .school-sport-controls label { display: grid; gap: .32rem; color: var(--research-muted); font-weight: 650; }
 .school-scoreboard :is(.school-sport-controls select, .archive-controls select, .archive-controls input, .school-more-leaders) {
@@ -53,7 +113,6 @@
 .school-scoreboard .school-leader-scroll tbody th[scope="row"] { min-width: 8rem; }
 .school-scoreboard .school-archive-links { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
 @media (max-width: 520px) {
-  .school-scoreboard .school-sport-controls { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .school-scoreboard .school-leader-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .school-scoreboard .archive-table :is(th, td) { padding: .65rem .45rem; }
   .school-scoreboard .school-leader-scroll { max-height: 59svh; }
