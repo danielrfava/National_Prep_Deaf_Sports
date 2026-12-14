@@ -1,3 +1,4 @@
+import { basketballSeasonArchive } from "../basketballSeasonArchive.js";
 import { supabase } from "../supabaseClient.js";
 import { ISD_PREVIEW } from "../archivePreviewData.js";
 
@@ -26,6 +27,34 @@ const isdVerifiedSeasons = [
 function mergeVerifiedSeasons(rows, verified) {
   return [...verified, ...rows.filter(row => !verified.some(record =>
     record.school_slug === row.school_slug && record.sport === row.sport && record.season === row.season))];
+}
+
+function addBasketballHistory(rows, schoolId) {
+  const keys = new Set(rows.map(row => `${archiveNameKey(row.school_name)}|${row.sport}|${row.season}`));
+  const added = [];
+  for (const [id, schoolName, baseUrl, teams] of basketballSeasonArchive) {
+    if (schoolId && id !== schoolId) continue;
+    for (const [gender, seasons] of Object.entries(teams)) {
+      const sport = `${gender}-basketball`;
+      const sourceUrl = new URL(gender === "girls" ? "basketball/girls/history/" : "basketball/history/", baseUrl).href;
+      for (const [season, wins, losses, ties = 0] of seasons) {
+        if (keys.has(`${archiveNameKey(schoolName)}|${sport}|${season}`)) continue;
+        added.push({
+          school_id: id,
+          school_name: schoolName,
+          sport,
+          season,
+          public_wins: wins,
+          public_losses: losses,
+          public_ties: ties,
+          source_url: sourceUrl,
+          archive_snapshot: true,
+          game_log_is_partial: true,
+        });
+      }
+    }
+  }
+  return [...rows, ...added];
 }
 
 async function getRows(request) {
@@ -92,19 +121,21 @@ export async function getSportSeasons(sport, tab) {
   const term = sport === "track-field" ? "track" : sport;
   const rows = await getRows(supabase.from("vw_school_sport_seasons_website")
     .select(seasonFields).ilike("sport", `%${term}%`).eq("has_public_record", true).limit(1000));
-  return mergeVerifiedSeasons(rows, isdVerifiedSeasons).filter(row => archiveSportForRecord(row) === sport &&
+  const records = sport === "basketball" ? addBasketballHistory(rows) : mergeVerifiedSeasons(rows, isdVerifiedSeasons);
+  return records.filter(row => archiveSportForRecord(row) === sport &&
     (sport === "football" || !tab || archiveTeamForRecord(row) === tab));
 }
 
 export async function getSchoolSeasons(school) {
   const rows = await getRows(supabase.from("vw_school_sport_seasons_website")
     .select(seasonFields).eq("school_name", school.full_name).eq("has_public_record", true).limit(1000));
-  if (school.id !== "isd") return rows;
+  if (school.id !== "isd") return addBasketballHistory(rows, school.id);
   return mergeVerifiedSeasons(rows, ISD_PREVIEW ? [ISD_PREVIEW.record, ...isdVerifiedSeasons] : isdVerifiedSeasons);
 }
 
 export async function getSchoolSeasonGames(record) {
   if (record === ISD_PREVIEW?.record) return ISD_PREVIEW.games;
+  if (!record.school_slug) return [];
   return getRows(supabase.from("vw_team_games_public_safe").select(gameFields)
     .eq("school_slug", record.school_slug).eq("sport", record.sport).eq("season", record.season).order("game_date"));
 }

@@ -220,3 +220,25 @@
 @media (max-width: 520px) {
   .school-masthead h1 { overflow-wrap: anywhere; }
 }
+
+.archive-season-picker { margin-bottom: 1rem; }
+.archive-season-picker p { margin: 0 0 .4rem; color: var(--archive-muted); font-size: .875rem; font-weight: 650; }
+.archive-season-controls { display: flex; align-items: start; gap: .3rem; min-width: 0; }
+.archive-season-list { display: flex; position: relative; gap: .35rem; min-width: 0; flex: 1; overflow-x: auto; overscroll-behavior-inline: contain; padding: 2px 2px .3rem; }
+.archive-season-controls button {
+  flex: none;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--archive-control);
+  border-radius: .35rem;
+  background: var(--archive-paper);
+  color: var(--archive-ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.archive-season-controls > button { min-width: 44px; }
+.archive-season-controls > button:disabled { opacity: .45; cursor: default; }
+.archive-season-list button:is(:hover, [aria-pressed="true"]) { color: var(--archive-accent); border-color: currentColor; background: var(--archive-hover); }
+.archive-season-list button:focus-visible { outline-offset: -3px; }

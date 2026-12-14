@@ -14,8 +14,15 @@
         <nav id="sportTabs" class="archive-switches" aria-label="Teams and formats" hidden></nav>
         <section class="archive-section" aria-labelledby="standingsTitle">
           <h2 id="standingsTitle">Season standings</h2>
+          <div id="standingSeasons" class="archive-season-picker" hidden>
+            <p id="standingSeasonLabel">Season</p>
+            <div class="archive-season-controls">
+              <button id="newerSeasons" type="button" aria-label="Show newer seasons" aria-controls="standingSeasonList">‹</button>
+              <div id="standingSeasonList" class="archive-season-list" role="group" aria-labelledby="standingSeasonLabel"></div>
+              <button id="olderSeasons" type="button" aria-label="Show older seasons" aria-controls="standingSeasonList">›</button>
+            </div>
+          </div>
           <div class="archive-controls">
-            <label>Season<select id="standingSeason"></select></label>
             <label>Division<select id="standingDivision">
               <option value="">All divisions</option><option value="d1">Division 1</option><option value="d2">Division 2</option>
             </select></label>
