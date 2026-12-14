@@ -23,41 +23,46 @@
             <p><a id="schoolTrophyRoom" class="archive-text-link" href="./school-championships.html" hidden>Trophy room</a></p>
           </div>
         </header>
-        <section class="archive-section school-sport-controls" aria-label="School sport and season">
-          <label for="schoolSports">Sport
-            <select id="schoolSports" disabled><option value="">Loading sports…</option></select>
-          </label>
-          <label for="schoolSeason">Season <select id="schoolSeason" disabled></select></label>
-        </section>
-        <section class="archive-section school-season-summary" aria-labelledby="schoolSeasonTitle">
-          <h2 id="schoolSeasonTitle">Season record</h2>
-          <p id="schoolStatus" role="status"></p><div id="schoolRecord"></div>
-          <p id="schoolCoach" hidden></p>
-          <p class="archive-missing" id="schoolContribution" hidden><a class="archive-text-link" href="./portal/submit-game.html">School staff can submit records for this archive.</a></p>
-        </section>
-        <section id="schoolLeaderboard" class="archive-section school-leaders" aria-labelledby="schoolLeadersTitle" hidden>
-          <h2 id="schoolLeadersTitle">Player leaders</h2>
-          <div class="archive-controls school-leader-controls">
-            <label for="schoolStatsView">View <select id="schoolStatsView">
-              <option value="season">Selected season</option>
-              <option value="career-standard">4-year career</option>
-              <option value="career-extended">Extended career</option>
-            </select></label>
-            <label for="schoolAthleteSearch">Find an athlete <input id="schoolAthleteSearch" type="search" placeholder="Search by name" autocomplete="off" /></label>
+        <div id="schoolSportLayout" class="school-sport-layout">
+          <aside class="school-sport-index" id="schoolSportIndex" hidden>
+            <h2 id="schoolSportNavTitle">Browse sports</h2>
+            <nav id="schoolSports" aria-labelledby="schoolSportNavTitle"></nav>
+          </aside>
+          <div class="school-sport-detail">
+            <section class="archive-section school-sport-controls" aria-label="Season filter">
+              <label for="schoolSeason">Season <select id="schoolSeason" disabled></select></label>
+            </section>
+            <section class="archive-section school-season-summary" aria-labelledby="schoolSeasonTitle">
+              <h2 id="schoolSeasonTitle">Season record</h2>
+              <p id="schoolStatus" role="status"></p><div id="schoolRecord"></div>
+              <p id="schoolCoach" hidden></p>
+              <p class="archive-missing" id="schoolContribution" hidden><a class="archive-text-link" href="./portal/submit-game.html">School staff can submit records for this archive.</a></p>
+            </section>
+            <section id="schoolLeaderboard" class="archive-section school-leaders" aria-labelledby="schoolLeadersTitle" hidden>
+              <h2 id="schoolLeadersTitle">Player leaders</h2>
+              <div class="archive-controls school-leader-controls">
+                <label for="schoolStatsView">View <select id="schoolStatsView">
+                  <option value="season">Selected season</option>
+                  <option value="career-standard">4-year career</option>
+                  <option value="career-extended">Extended career</option>
+                </select></label>
+                <label for="schoolAthleteSearch">Find an athlete <input id="schoolAthleteSearch" type="search" placeholder="Search by name" autocomplete="off" /></label>
+              </div>
+              <div id="schoolMetricTabs" class="research-toolbar research-views school-metric-tabs" role="group" aria-label="Leaderboard statistic"></div>
+              <p id="schoolLeadersStatus" role="status"></p>
+              <div id="schoolLeaders"></div>
+              <button id="schoolMoreLeaders" class="school-more-leaders" type="button" hidden>Show more athletes</button>
+              <p><a class="archive-text-link" id="schoolResearch" href="./stats.html">Open in Research</a></p>
+            </section>
+            <section id="schoolTeamHistory" class="archive-section" aria-labelledby="schoolHistoryTitle" hidden>
+              <h2 id="schoolHistoryTitle">Team and coaching history</h2>
+              <div id="schoolHistoryRows"></div>
+            </section>
+            <section class="archive-section" aria-labelledby="schoolGameTitle">
+              <h2 id="schoolGameTitle">Game results</h2><div id="schoolGames" aria-live="polite"></div>
+            </section>
           </div>
-          <div id="schoolMetricTabs" class="research-toolbar research-views school-metric-tabs" role="group" aria-label="Leaderboard statistic"></div>
-          <p id="schoolLeadersStatus" role="status"></p>
-          <div id="schoolLeaders"></div>
-          <button id="schoolMoreLeaders" class="school-more-leaders" type="button" hidden>Show more athletes</button>
-          <p><a class="archive-text-link" id="schoolResearch" href="./stats.html">Open in Research</a></p>
-        </section>
-        <section id="schoolTeamHistory" class="archive-section" aria-labelledby="schoolHistoryTitle" hidden>
-          <h2 id="schoolHistoryTitle">Team and coaching history</h2>
-          <div id="schoolHistoryRows"></div>
-        </section>
-        <section class="archive-section" aria-labelledby="schoolGameTitle">
-          <h2 id="schoolGameTitle">Game results</h2><div id="schoolGames" aria-live="polite"></div>
-        </section>
+        </div>
         <section class="archive-section" id="schoolTournamentHistory" aria-labelledby="schoolTournamentTitle" hidden>
           <h2 id="schoolTournamentTitle">Tournament finishes</h2>
           <div id="schoolTournamentRows"></div>
