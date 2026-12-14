@@ -1,12 +1,179 @@
-.athlete-season-lineup, .athlete-archive-rank { margin-block: 1.5rem; min-width: 0; }
-.athlete-season-lineup h3, .athlete-archive-rank h3, .athlete-season-detail-heading { margin: 0 0 .65rem; }
+.athlete-page .athlete-card {
+  gap: .65rem;
+  padding: clamp(1rem, 3.5vw, 2rem);
+  border: 0;
+  border-top: 5px solid var(--research-yellow);
+  border-radius: 0;
+  background: var(--research-navy);
+  box-shadow: none;
+}
+
+.athlete-page .athlete-card > .public-kicker { color: var(--research-yellow); }
+
+.athlete-page .athlete-name {
+  color: #fff;
+  font-size: clamp(1.85rem, 5vw, 3.65rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+.athlete-page .athlete-meta,
+.athlete-page .athlete-summary-label { color: #dcddec; }
+
+.athlete-page .athlete-chip,
+.athlete-page .athlete-summary-card,
+.athlete-page .athlete-card .athlete-action-link {
+  border-color: #77798c;
+  background: #191f33;
+  color: #fff;
+}
+.athlete-page .athlete-summary-card { border-radius: .35rem; }
+.athlete-page .athlete-summary-value { color: #fff; }
+.athlete-page .athlete-card .athlete-action-link:hover { border-color: var(--research-yellow); }
+.athlete-page .athlete-card :focus-visible { outline-color: var(--research-yellow); }
+
+.athlete-page .sport-section {
+  min-width: 0;
+  border-color: var(--research-line);
+  border-radius: .45rem;
+  background: var(--research-paper);
+  box-shadow: none;
+}
+
+.athlete-page .sport-head {
+  border-color: var(--research-line);
+  background: transparent;
+}
+
+.athlete-page .sport-head h2 {
+  color: var(--research-ink);
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  letter-spacing: -.025em;
+}
+
+.athlete-page :is(.sport-subhead, .athlete-sport-card-label, .athlete-sport-stage .public-kicker) {
+  color: var(--research-muted);
+}
+
+.athlete-page .athlete-sport-tabs {
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--research-line);
+}
+
+.athlete-page :is(.athlete-sport-tab, .season-tab, .athlete-action-link, .athlete-rank-controls select) {
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid #9291a4;
+  border-radius: .35rem;
+  background: #fff;
+  color: var(--research-violet);
+  font-family: inherit;
+}
+
+.athlete-page :is(.athlete-sport-tab, .season-tab):hover {
+  border-color: var(--research-violet);
+  background: #f0edf9;
+  transform: none;
+}
+
+.athlete-page :is(.athlete-sport-tab, .season-tab).active {
+  border-color: var(--research-violet);
+  background: var(--research-violet);
+  color: #fff;
+}
+
+.athlete-page .athlete-sport-panel { padding: 1rem 14px; }
+.athlete-page .athlete-sport-stage-head { padding: 0; }
+.athlete-page .athlete-sport-summary-wrap { padding: .75rem 0 0; }
+
+.athlete-page .athlete-sport-card {
+  border-color: var(--research-line);
+  border-radius: .35rem;
+  background: #fff;
+}
+
+.athlete-page :is(.athlete-sport-card-value, .rankings-list) { color: var(--research-ink); }
+.athlete-page .athlete-sport-card-value { font-size: 1rem; }
+
+.athlete-page .athlete-sport-highlight {
+  border-color: var(--research-line);
+  border-radius: .35rem;
+  background: #f0edf9;
+  color: var(--research-ink);
+}
+
+.athlete-page .athlete-sport-highlight-label,
+.athlete-page [data-rank-status] small,
+.athlete-page .archive-text-link { color: var(--research-violet); }
+
+.athlete-season-lineup, .athlete-archive-rank {
+  margin-block: 1.5rem;
+  min-width: 0;
+}
+
+.athlete-season-lineup h3, .athlete-archive-rank h3, .athlete-season-detail-heading {
+  margin: 0 0 .65rem;
+}
+
+.athlete-page .season-tabs { padding: 0 0 .65rem; }
+.athlete-page .season-table-wrap { padding: 0; overflow-x: auto; }
+.athlete-page .season-table { font-variant-numeric: tabular-nums; }
+
+.athlete-page .season-table :is(th, td) {
+  border-bottom-color: var(--research-line);
+  color: var(--research-ink);
+}
+
+.athlete-page .season-table thead th {
+  background: var(--research-navy);
+  color: #fff;
+}
+
+.athlete-page .season-table tbody tr:nth-child(even) { background: #f1eff7; }
 .athlete-season-lineup th[scope="row"] { text-align: left; }
-.athlete-season-lineup tfoot { font-weight: 750; }
-.athlete-season-lineup tfoot :is(th,td) { border-top: 2px solid #67c7b5; padding-top: .8rem; }
-.athlete-season-lineup .season-table-wrap { overflow-x: auto; }
+
+.athlete-page .season-table tfoot :is(th, td) {
+  border-top: 2px solid var(--research-violet);
+  background: #f0edf9;
+  font-weight: 750;
+  text-transform: none;
+}
+
+.athlete-archive-rank {
+  padding: .85rem;
+  border: 1px solid var(--research-line);
+  border-radius: .35rem;
+}
+.athlete-archive-rank p { color: var(--research-muted); }
 .athlete-rank-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; }
 .athlete-rank-controls label { display: grid; gap: .3rem; }
-.athlete-rank-controls :is(select,button) { min-height: 44px; padding: .55rem .7rem; font: inherit; color: inherit; background: #182b3b; border: 1px solid #5e778c; border-radius: .35rem; }
+.athlete-page .athlete-rank-controls button {
+  border-color: #bd9739;
+  background: var(--research-yellow);
+  color: var(--research-ink);
+  cursor: pointer;
+}
+.athlete-page .athlete-rank-controls button:hover:enabled { background: #ffcf42; }
+.athlete-page .athlete-rank-controls button:disabled { opacity: .65; cursor: wait; }
+.athlete-archive-rank [data-rank-status] { margin-bottom: 0; }
+.athlete-archive-rank [data-rank-status]:empty { display: none; }
 .athlete-archive-rank [data-rank-status] span { display: block; margin-top: .24rem; }
-.athlete-archive-rank [data-rank-status] small { font-size: .83em; color: #a8ded5; }
-.athlete-season-lineup tfoot th { text-transform: none; }
+.athlete-archive-rank [data-rank-status] small { font-size: .83em; }
+
+.athlete-page .public-empty {
+  border-color: var(--research-line);
+  background: var(--research-paper);
+  color: var(--research-muted);
+}
+
+.athlete-page .public-footer-shell {
+  border-radius: .45rem;
+  box-shadow: none;
+  background: var(--research-navy);
+}
+
+@media (max-width: 560px) {
+  .athlete-page .athlete-sport-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
