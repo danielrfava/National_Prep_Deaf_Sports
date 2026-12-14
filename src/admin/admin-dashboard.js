@@ -1,4 +1,6 @@
 import { supabase } from "../supabaseClient.js";
+import { mountTournamentTabs } from "../components/tournamentTabs.js";
+import { showAccountIdentity } from "../portal/accountIdentity.js";
 import { mountAdminSchoolDirectory } from "./school-directory.js";
 import { runBaseballSoftballAudit } from "./baseballSoftballAudit.js";
 import { runBasketballAudit } from "./basketballAudit.js";
@@ -32,6 +34,7 @@ let pendingUsers = [];
 let pendingSubmissions = [];
 let rejectContext = null;
 let isDashboardLoading = false;
+let auditRequest;
 
 const elements = {
   adminIdentityChip: document.getElementById("adminIdentityChip"),
@@ -73,12 +76,20 @@ async function init() {
   }
 
   currentUser = profile;
-  if (!profile.archived_at && !["archived", "rejected"].includes(profile.status)) {
-    mountAdminSchoolDirectory(document.querySelector("#adminSchoolDirectory"));
-  }
-  if (elements.adminIdentityChip) {
-    elements.adminIdentityChip.textContent = profile.full_name || profile.email || "Admin";
-  }
+  const directoryTab = document.getElementById("schoolDirectoryTab");
+  directoryTab.hidden = Boolean(profile.archived_at) || ["archived", "rejected"].includes(profile.status);
+  let directoryMounted = false;
+  mountTournamentTabs(document.getElementById("adminViews"), {
+    scrollTarget: document.querySelector(".admin-container"),
+    onSelect(panel) {
+      if (panel.id === "school-accounts" && !directoryMounted) {
+        mountAdminSchoolDirectory(document.getElementById("adminSchoolDirectory"));
+        directoryMounted = true;
+      }
+      if (panel.id === "data-audits") auditRequest ??= loadDashboardAudits();
+    },
+  });
+  void showAccountIdentity(elements.adminIdentityChip, profile, supabase);
 
   bindEvents();
   await loadDashboard();
@@ -88,6 +99,9 @@ function bindEvents() {
   elements.logoutBtn?.addEventListener("click", handleLogout);
   elements.refreshDashboardBtn?.addEventListener("click", () => {
     void loadDashboard();
+    if (!document.getElementById("data-audits").hidden) {
+      void auditRequest?.then(() => { auditRequest = loadDashboardAudits(); });
+    }
   });
   elements.pendingUsersContainer?.addEventListener("click", handlePendingUsersClick);
   elements.submissionsContainer?.addEventListener("click", handleSubmissionActionsClick);
@@ -115,12 +129,10 @@ async function loadDashboard() {
   renderLoadingState();
 
   try {
-    const [statsResult, usersResult, submissionsResult, basketballAuditResult, baseballSoftballAuditResult] = await Promise.allSettled([
+    const [statsResult, usersResult, submissionsResult] = await Promise.allSettled([
       loadStats(),
       fetchPendingUsers(),
       fetchPendingSubmissions(),
-      loadBasketballAuditPanel(),
-      loadBaseballSoftballAuditPanel(),
     ]);
 
     if (usersResult.status === "fulfilled") {
@@ -160,34 +172,6 @@ async function loadDashboard() {
         totalSubmissionsCount: 0,
       });
     }
-
-    if (basketballAuditResult.status === "fulfilled") {
-      renderBasketballAudit(basketballAuditResult.value);
-    } else {
-      console.error("Basketball audit load failed:", basketballAuditResult.reason);
-      if (elements.basketballAuditStatus) {
-        elements.basketballAuditStatus.textContent = "Audit unavailable";
-      }
-      renderPanelError(
-        elements.basketballAuditContainer,
-        "basketball audit",
-        basketballAuditResult.reason
-      );
-    }
-
-    if (baseballSoftballAuditResult.status === "fulfilled") {
-      renderBaseballSoftballAudit(baseballSoftballAuditResult.value);
-    } else {
-      console.error("Baseball/softball audit load failed:", baseballSoftballAuditResult.reason);
-      if (elements.baseballSoftballAuditStatus) {
-        elements.baseballSoftballAuditStatus.textContent = "Audit unavailable";
-      }
-      renderPanelError(
-        elements.baseballSoftballAuditContainer,
-        "baseball and softball audit",
-        baseballSoftballAuditResult.reason
-      );
-    }
   } finally {
     isDashboardLoading = false;
     setDashboardRefreshState(false);
@@ -211,7 +195,7 @@ function setDashboardRefreshState(isLoading) {
   }
 
   elements.refreshDashboardBtn.disabled = isLoading;
-  elements.refreshDashboardBtn.textContent = isLoading ? "Refreshing..." : "Refresh Queue";
+  elements.refreshDashboardBtn.textContent = isLoading ? "Refreshing…" : "Refresh queues";
 }
 
 function renderLoadingState() {
@@ -219,6 +203,9 @@ function renderLoadingState() {
     '<div class="empty-state">Loading school access requests...</div>';
   elements.submissionsContainer.innerHTML =
     '<div class="empty-state">Loading submissions...</div>';
+}
+
+async function loadDashboardAudits() {
   if (elements.basketballAuditContainer) {
     elements.basketballAuditContainer.innerHTML =
       '<div class="empty-state">Loading basketball audit...</div>';
@@ -233,14 +220,39 @@ function renderLoadingState() {
   if (elements.baseballSoftballAuditStatus) {
     elements.baseballSoftballAuditStatus.textContent = "Audit loading";
   }
-}
 
-async function loadBasketballAuditPanel() {
-  return runBasketballAudit();
-}
+  const [basketballAuditResult, baseballSoftballAuditResult] = await Promise.allSettled([
+    runBasketballAudit(),
+    runBaseballSoftballAudit(),
+  ]);
 
-async function loadBaseballSoftballAuditPanel() {
-  return runBaseballSoftballAudit();
+  if (basketballAuditResult.status === "fulfilled") {
+    renderBasketballAudit(basketballAuditResult.value);
+  } else {
+    console.error("Basketball audit load failed:", basketballAuditResult.reason);
+    if (elements.basketballAuditStatus) {
+      elements.basketballAuditStatus.textContent = "Audit unavailable";
+    }
+    renderPanelError(
+      elements.basketballAuditContainer,
+      "basketball audit",
+      basketballAuditResult.reason
+    );
+  }
+
+  if (baseballSoftballAuditResult.status === "fulfilled") {
+    renderBaseballSoftballAudit(baseballSoftballAuditResult.value);
+  } else {
+    console.error("Baseball/softball audit load failed:", baseballSoftballAuditResult.reason);
+    if (elements.baseballSoftballAuditStatus) {
+      elements.baseballSoftballAuditStatus.textContent = "Audit unavailable";
+    }
+    renderPanelError(
+      elements.baseballSoftballAuditContainer,
+      "baseball and softball audit",
+      baseballSoftballAuditResult.reason
+    );
+  }
 }
 
 function renderBasketballAudit(audit) {
@@ -737,50 +749,53 @@ function renderSubmissionCard(submission) {
       }</span>
     </div>
 
-    <div class="pill-row">
-      <span class="meta-pill">${escapeHtml(model.typeLabel)}</span>
-      <span class="meta-pill">Method: ${escapeHtml(model.methodLabel)}</span>
-      <span class="meta-pill">Scope: ${escapeHtml(model.scopeLabel)}</span>
-      <span class="meta-pill">${escapeHtml(model.countPillLabel)}</span>
-      <span class="meta-pill">Confidence: ${escapeHtml(model.confidenceLabel)}</span>
-    </div>
+    <details class="submission-review">
+      <summary>Review submission</summary>
+      <div class="pill-row">
+        <span class="meta-pill">${escapeHtml(model.typeLabel)}</span>
+        <span class="meta-pill">Method: ${escapeHtml(model.methodLabel)}</span>
+        <span class="meta-pill">Scope: ${escapeHtml(model.scopeLabel)}</span>
+        <span class="meta-pill">${escapeHtml(model.countPillLabel)}</span>
+        <span class="meta-pill">Confidence: ${escapeHtml(model.confidenceLabel)}</span>
+      </div>
 
-    <div class="detail-grid">
-      ${model.summaryCards.map((card) => renderDetailCard(card.label, card.value)).join("")}
-    </div>
+      <div class="detail-grid">
+        ${model.summaryCards.map((card) => renderDetailCard(card.label, card.value)).join("")}
+      </div>
 
-    <div class="issue-stack">
-      ${renderIssueBox("Approval blocked", model.blockingReasons, "danger")}
-      ${renderIssueBox("Review warnings", model.warningItems, "warn")}
-      ${renderIssueBox(
-        "Preview ready",
-        model.canApprove && !model.warningItems.length
-          ? ["No blocking issues were detected in the current publish output preview."]
-          : [],
-        "ok"
-      )}
-    </div>
+      <div class="issue-stack">
+        ${renderIssueBox("Approval blocked", model.blockingReasons, "danger")}
+        ${renderIssueBox("Review warnings", model.warningItems, "warn")}
+        ${renderIssueBox(
+          "Preview ready",
+          model.canApprove && !model.warningItems.length
+            ? ["No blocking issues were detected in the current publish output preview."]
+            : [],
+          "ok"
+        )}
+      </div>
 
-    <div class="preview-block">
-      <p class="section-kicker">Submission Preview</p>
-      <p class="review-note">Parsed rows preview</p>
-      ${renderSubmissionPreview(model)}
-    </div>
+      <div class="preview-block">
+        <p class="section-kicker">Submission Preview</p>
+        <p class="review-note">Parsed rows preview</p>
+        ${renderSubmissionPreview(model)}
+      </div>
 
-    <div class="preview-block">
-      <p class="section-kicker">Publish Output</p>
-      <p class="review-note">What approval will attempt to write to live records.</p>
-      ${renderPublishOutput(model)}
-    </div>
+      <div class="preview-block">
+        <p class="section-kicker">Publish Output</p>
+        <p class="review-note">What approval will attempt to write to live records.</p>
+        ${renderPublishOutput(model)}
+      </div>
 
-    <div class="action-buttons">
-      <button class="btn btn-approve" type="button" data-action="approve-submission" ${
-        model.canApprove ? "" : "disabled"
-      }>
-        ${model.canApprove ? "Approve and Publish" : "Review Only"}
-      </button>
-      <button class="btn btn-reject" type="button" data-action="reject-submission">Reject Submission</button>
-    </div>
+      <div class="action-buttons">
+        <button class="btn btn-approve" type="button" data-action="approve-submission" ${
+          model.canApprove ? "" : "disabled"
+        }>
+          ${model.canApprove ? "Approve and Publish" : "Review Only"}
+        </button>
+        <button class="btn btn-reject" type="button" data-action="reject-submission">Reject Submission</button>
+      </div>
+    </details>
   </article>`;
 }
 

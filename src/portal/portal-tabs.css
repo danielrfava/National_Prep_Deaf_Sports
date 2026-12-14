@@ -24,7 +24,7 @@
 }
 
 .portal-page-tabs a:hover,
-.portal-page-tabs a[aria-current="page"] {
+.portal-page-tabs a[aria-current] {
   color: #b6f5e8;
   border-color: currentColor;
 }
@@ -32,4 +32,44 @@
 .portal-page-tabs a:focus-visible {
   outline: 2px solid #b6f5e8;
   outline-offset: 1px;
+}
+
+.topbar .portal-topbar-container {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: .75rem;
+}
+
+.portal-topbar-container .brand {
+  min-width: 0;
+}
+
+.portal-topbar-container .brand-title {
+  white-space: normal;
+}
+
+.portal-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0 .65rem;
+  min-width: 0;
+  max-width: 48vw;
+  text-align: right;
+}
+
+.portal-account-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.portal-account button,
+.portal-account a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .portal-account-name { width: 100%; }
 }

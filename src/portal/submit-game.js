@@ -1,3 +1,4 @@
+import { showAccountIdentity } from "./accountIdentity.js";
 import { supabase } from "../supabaseClient.js";
 import { inspectSpreadsheet, finalizeSpreadsheetParse } from "../parsers/spreadsheetParser.js";
 import { formatForSupabase, submitToSupabase } from "../parsers/dataFormatter.js";
@@ -170,6 +171,7 @@ async function requireAuth() {
   }
 
   currentUser = profile;
+  void showAccountIdentity(document.querySelector("[data-account-identity]"), profile, supabase);
   setStatus(`Signed in as ${profile.full_name} - ${profile.school_name || "School not set"}`);
 }
 

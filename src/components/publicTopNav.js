@@ -10,6 +10,35 @@ const FOOTER_ITEMS = [
   { key: "contact", label: "Contact", href: "contact.html" },
 ];
 
+async function updateAccountLink(link, basePath) {
+  link.textContent = "Log In";
+  link.href = `${basePath}portal/login.html`;
+  link.classList.remove("is-signed-in");
+
+  try {
+    // Supabase uses sb-<project-ref>-auth-token as its default session storage key.
+    // Avoid initializing Auth on static pages for visitors without a stored session.
+    if (!Object.keys(window.localStorage).some(key => /^sb-[a-z0-9]+-auth-token$/.test(key))) return;
+    if (!window.ENV) await import("../env.js");
+
+    const [{ fetchCurrentSessionProfile, isAdminProfile, isApprovedSchoolProfile },
+      { showAccountIdentity }, { supabase }] = await Promise.all([
+      import("../portal/schoolAccess.js"),
+      import("../portal/accountIdentity.js"),
+      import("../supabaseClient.js"),
+    ]);
+    const { session, profile, profileError } = await fetchCurrentSessionProfile();
+    if (!session || profileError || !profile) return;
+    const admin = isAdminProfile(profile);
+    if (!admin && !isApprovedSchoolProfile(profile)) return;
+    await showAccountIdentity(link, profile, supabase);
+    link.href = basePath + (admin ? "admin/admin-dashboard.html" : "portal/dashboard.html");
+    link.classList.add("is-signed-in");
+  } catch (error) {
+    console.warn("Could not show the signed-in account in the navigation.", error.message);
+  }
+}
+
 export function mountPublicTopNav({ active = "search", footerActive = active, landing = false, basePath = "", tournament = "all" } = {}) {
   const host = document.querySelector("[data-public-nav]");
   const footer = document.querySelector("[data-public-footer]");
@@ -60,6 +89,12 @@ export function mountPublicTopNav({ active = "search", footerActive = active, la
         <a href="${basePath}stats.html"${active === "research" ? ' aria-current="page"' : ""}>Research</a>
       </nav>
     </dialog>`;
+
+  const accountLink = host.querySelector(".archive-login");
+  void updateAccountLink(accountLink, basePath);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) void updateAccountLink(accountLink, basePath);
+  });
 
   const toggle = host.querySelector(".archive-menu-toggle");
   const dialog = host.querySelector("dialog");
