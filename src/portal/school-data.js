@@ -1,3 +1,4 @@
+import { showAccountIdentity } from "./accountIdentity.js";
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
@@ -159,6 +160,7 @@ async function init() {
   }
 
   currentUser = profile;
+  void showAccountIdentity(document.querySelector("[data-account-identity]"), profile, supabase);
 
   if (elements.publicSchoolLink) {
     elements.publicSchoolLink.href = currentUser.school_id

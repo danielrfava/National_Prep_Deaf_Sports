@@ -1,3 +1,4 @@
+import { showAccountIdentity } from "./accountIdentity.js";
 import { schoolHref } from "../archiveCatalog.js";
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
@@ -109,6 +110,7 @@ async function init() {
   }
 
   currentUser = profile;
+  void showAccountIdentity(document.querySelector("[data-account-identity]"), profile, supabase);
   elements.schoolChip.textContent = profile.school_name || profile.school_id || "Your School";
   if (profile.school_id) {
     document.getElementById("dashboardPublicSchool").href = `../${schoolHref(profile.school_id)}`;

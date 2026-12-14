@@ -172,6 +172,5 @@ export function mountAdminSchoolDirectory(root) {
   query.addEventListener("input", render);
   filter.addEventListener("change", render);
   refresh.addEventListener("click", load);
-  root.addEventListener("toggle", () => { if (root.open && !loaded) void load(); });
-  root.hidden = false;
+  void load();
 }

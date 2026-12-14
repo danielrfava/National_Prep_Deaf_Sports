@@ -6,37 +6,12 @@
   <title>NPDS Admin Review</title>
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="./school-directory.css">
+  <link rel="stylesheet" href="../portal/portal-tabs.css">
   <style>
     .admin-container {
       max-width: 1400px;
       margin: 20px auto;
       padding: 12px;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .stat-card {
-      background: white;
-      border-radius: 8px;
-      padding: 14px 16px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .stat-value {
-      font-size: 28px;
-      font-weight: 700;
-      color: #2d3748;
-    }
-
-    .stat-label {
-      font-size: 14px;
-      color: #718096;
-      margin-top: 4px;
     }
 
     .pending-section {
@@ -291,7 +266,6 @@
       gap: 14px;
     }
 
-    .admin-hero,
     .admin-section,
     .modal-content {
       border: 1px solid #2b3e53;
@@ -301,12 +275,7 @@
     }
 
     .admin-hero {
-      padding: 16px;
-      display: grid;
-      gap: 12px;
-    }
-
-    .admin-hero-head {
+      padding: 4px 2px 0;
       display: flex;
       justify-content: space-between;
       gap: 10px;
@@ -320,7 +289,6 @@
       line-height: 1.1;
     }
 
-    .admin-hero p,
     .section-head p,
     .review-subline,
     .modal-copy {
@@ -366,50 +334,52 @@
       color: #ffd4cf;
     }
 
-    .stats-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      margin-bottom: 0;
+    .admin-tabs {
+      overflow-x: auto;
+      flex-wrap: nowrap;
     }
 
-    .stat-card {
-      border: 1px solid #294157;
-      border-radius: 14px;
-      background: #102031;
-      box-shadow: none;
-      padding: 12px;
+    .admin-tabs a {
+      flex: 0 0 auto;
+      gap: .4rem;
+    }
+
+    .queue-count {
+      min-width: 1.55em;
+      padding: .1em .3em;
+      border-radius: 5em;
+      background: #26394d;
+      color: #e9f2fb;
+      text-align: center;
+      font-size: .75em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .admin-audits {
       display: grid;
-      gap: 5px;
-    }
-
-    .stat-value {
-      font-size: 1.7rem;
-      line-height: 1;
-      font-weight: 900;
-      color: #f5fbff;
-    }
-
-    .stat-label {
-      margin-top: 0;
-      color: #92a9be;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .stat-foot {
-      color: #9db0c4;
-      font-size: 0.76rem;
-    }
-
-    .admin-grid {
-      display: grid;
-      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
       gap: 14px;
-      align-items: start;
+      min-width: 0;
+    }
+
+    .admin-container [hidden] {
+      display: none !important;
+    }
+
+    .submission-review > summary {
+      min-height: 44px;
+      cursor: pointer;
+      color: #b6f5e8;
+      font-weight: 700;
+      padding-block: 10px;
+    }
+
+    .submission-review > summary:focus-visible {
+      outline: 2px solid #b6f5e8;
+      outline-offset: 2px;
     }
 
     .admin-section {
+      min-width: 0;
       overflow: hidden;
     }
 
@@ -786,11 +756,7 @@
 
       .stats-grid,
       .detail-grid,
-      .admin-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .review-header {
+        .review-header {
         flex-direction: column;
       }
 
@@ -811,59 +777,37 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-container">
+    <div class="topbar-container portal-topbar-container">
       <div class="brand">
         <div class="logo">NP</div>
         <div class="brand-text">
           <div class="brand-title">NPDS Admin Review</div>
         </div>
       </div>
-      <nav class="nav">
-        <a class="nav-link" href="../index.html">View Public Site</a>
-        <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
-      </nav>
+      <div class="portal-account">
+        <span id="adminIdentityChip" class="portal-account-name" hidden></span>
+        <a class="nav-link" href="../index.html">Public site</a>
+        <button id="logoutBtn" class="logout-btn" type="button">Log out</button>
+      </div>
     </div>
   </header>
 
   <main class="admin-container">
-    <section class="admin-hero">
-      <div class="admin-hero-head">
-        <div>
-          <h1>Admin Review Workspace</h1>
-          <p>Approve real school staff carefully. Review publish output before anything reaches live records.</p>
-        </div>
-        <div class="pill-row">
-          <button id="refreshDashboardBtn" class="btn btn-secondary" type="button">Refresh Queue</button>
-          <span id="adminIdentityChip" class="hero-chip">Loading admin...</span>
-        </div>
-      </div>
-      <div class="stats-grid">
-        <article class="stat-card">
-          <div class="stat-label">Pending School Access</div>
-          <div class="stat-value" id="pendingUsersCount">0</div>
-          <div class="stat-foot">New school staff requests waiting for review</div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">Pending Submissions</div>
-          <div class="stat-value" id="pendingSubmissionsCount">0</div>
-          <div class="stat-foot">Submission queue before publish</div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">Approved Today</div>
-          <div class="stat-value" id="approvedTodayCount">0</div>
-          <div class="stat-foot">Submission approvals completed today</div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-label">Total Submissions</div>
-          <div class="stat-value" id="totalSubmissionsCount">0</div>
-          <div class="stat-foot">All recorded school submission attempts</div>
-        </article>
-      </div>
-    </section>
+    <div class="admin-hero">
+      <h1>Admin review</h1>
+      <button id="refreshDashboardBtn" class="btn btn-secondary" type="button">Refresh queues</button>
+    </div>
 
-    <details id="adminSchoolDirectory" class="admin-section school-account-directory" hidden>
-      <summary>Schools &amp; Accounts</summary>
-      <div class="section-body">
+    <nav id="adminViews" class="portal-page-tabs admin-tabs" aria-label="Admin workspace">
+      <a href="#submissions" aria-current="location">Submissions <span id="pendingSubmissionsCount" class="queue-count">–</span></a>
+      <a href="#school-access">School access <span id="pendingUsersCount" class="queue-count">–</span></a>
+      <a id="schoolDirectoryTab" href="#school-accounts" hidden>Schools &amp; accounts</a>
+      <a href="#data-audits">Data audits</a>
+    </nav>
+
+    <section id="school-accounts" class="admin-section" hidden>
+      <div class="section-head"><h2>Schools &amp; accounts</h2></div>
+      <div id="adminSchoolDirectory" class="section-body school-account-directory">
         <div class="school-directory-controls">
           <label>Search schools or names
             <input id="schoolDirectoryQuery" type="search" placeholder="School, person, or role">
@@ -880,19 +824,43 @@
         <p id="schoolDirectoryStatus" role="status"></p>
         <div id="schoolDirectoryResults"></div>
       </div>
-    </details>
+    </section>
 
-    <div class="admin-grid">
+    <section id="school-access" class="admin-section" hidden>
+      <div class="section-head"><h2>Pending school access</h2></div>
+      <div class="section-body">
+        <div id="pendingUsersContainer" class="review-stack">
+          <div class="empty-state">Loading school access requests...</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="submissions" class="admin-section">
+      <div class="section-head">
+        <h2>Pending submissions</h2>
+        <p><span id="approvedTodayCount">–</span> approved today · <span id="totalSubmissionsCount">–</span> submissions on file</p>
+      </div>
+      <div class="section-body">
+        <div id="submissionsContainer" class="review-stack">
+          <div class="empty-state">Loading submissions...</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="data-audits" class="admin-audits" hidden>
       <section class="admin-section">
         <div class="section-head">
           <div>
-            <h2>Pending School Access</h2>
-            <p>Verify school, role, reference contact, and whether the request looks legitimate before approval.</p>
+            <h2>Basketball Audit</h2>
+            <p>Varsity-only boys and girls basketball audit across raw rows, normalized output, and public render counts.</p>
+          </div>
+          <div class="pill-row">
+            <span id="basketballAuditStatus" class="hero-chip">Audit pending</span>
           </div>
         </div>
         <div class="section-body">
-          <div id="pendingUsersContainer" class="review-stack">
-            <div class="empty-state">Loading school access requests...</div>
+          <div id="basketballAuditContainer" class="review-stack">
+            <div class="empty-state">Loading basketball audit...</div>
           </div>
         </div>
       </section>
@@ -900,51 +868,20 @@
       <section class="admin-section">
         <div class="section-head">
           <div>
-            <h2>Pending Submissions</h2>
-            <p>Review school mapping, seasons, recognized stat fields, parsed rows, and publish output before approving.</p>
+            <h2>Baseball + Softball Audit</h2>
+            <p>Historical MaxPreps season-summary audit across raw rows, merged player-seasons, and public render counts.</p>
+          </div>
+          <div class="pill-row">
+            <span id="baseballSoftballAuditStatus" class="hero-chip">Audit pending</span>
           </div>
         </div>
         <div class="section-body">
-          <div id="submissionsContainer" class="review-stack">
-            <div class="empty-state">Loading submissions...</div>
+          <div id="baseballSoftballAuditContainer" class="review-stack">
+            <div class="empty-state">Loading baseball and softball audit...</div>
           </div>
         </div>
       </section>
     </div>
-
-    <section class="admin-section" style="margin-top: 20px;">
-      <div class="section-head">
-        <div>
-          <h2>Basketball Audit</h2>
-          <p>Varsity-only boys and girls basketball audit across raw rows, normalized output, and public render counts.</p>
-        </div>
-        <div class="pill-row">
-          <span id="basketballAuditStatus" class="hero-chip">Audit pending</span>
-        </div>
-      </div>
-      <div class="section-body">
-        <div id="basketballAuditContainer" class="review-stack">
-          <div class="empty-state">Loading basketball audit...</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="admin-section" style="margin-top: 20px;">
-      <div class="section-head">
-        <div>
-          <h2>Baseball + Softball Audit</h2>
-          <p>Historical MaxPreps season-summary audit across raw rows, merged player-seasons, and public render counts.</p>
-        </div>
-        <div class="pill-row">
-          <span id="baseballSoftballAuditStatus" class="hero-chip">Audit pending</span>
-        </div>
-      </div>
-      <div class="section-body">
-        <div id="baseballSoftballAuditContainer" class="review-stack">
-          <div class="empty-state">Loading baseball and softball audit...</div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <div id="rejectModal" class="modal">

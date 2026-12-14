@@ -7,6 +7,14 @@
 
 .archive-nav-bar .brand { min-width: 0; }
 .archive-nav-bar .archive-login { margin-inline-start: auto; white-space: nowrap; }
+.archive-nav-bar .archive-login.is-signed-in {
+  max-inline-size: 40vw;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 700;
+}
 
 .archive-menu-toggle,
 .archive-menu-header button {

@@ -1,11 +1,3 @@
-.school-account-directory > summary {
-  cursor: pointer;
-  padding: 13px 16px;
-  min-height: 44px;
-  font-weight: 750;
-}
-
-.school-account-directory[open] > summary { border-bottom: 1px solid #2b3e53; }
 .school-directory-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .school-directory-controls label { display: grid; gap: 4px; min-width: 0; flex: 1 1 12rem; }
 .school-directory-controls input,
