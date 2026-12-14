@@ -1,0 +1,35 @@
+.portal-page-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+  padding: .25rem clamp(.5rem, 2vw, 1rem);
+  border: 1px solid #34475c;
+  border-radius: .65rem;
+  background: #101b29;
+  color: #e6edf5;
+}
+
+.portal-page-tabs a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .6rem;
+  border-bottom: 2px solid transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.portal-page-tabs a:hover,
+.portal-page-tabs a[aria-current="page"] {
+  color: #b6f5e8;
+  border-color: currentColor;
+}
+
+.portal-page-tabs a:focus-visible {
+  outline: 2px solid #b6f5e8;
+  outline-offset: 1px;
+}

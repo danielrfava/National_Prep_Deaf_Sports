@@ -84,7 +84,7 @@ export function compareArchiveSeasons(a, b) {
 }
 
 export async function getSportSeasons(sport, tab) {
-  if (sport === "football") {
+  if (sport === "football" && tab !== "unknown") {
     // Legacy season summaries do not identify game format. The verified
     // football pilot is the only source for format-specific standings here.
     return ISD_PREVIEW?.record.sport_variant === tab ? [ISD_PREVIEW.record] : [];
@@ -93,7 +93,7 @@ export async function getSportSeasons(sport, tab) {
   const rows = await getRows(supabase.from("vw_school_sport_seasons_website")
     .select(seasonFields).ilike("sport", `%${term}%`).eq("has_public_record", true).limit(1000));
   return mergeVerifiedSeasons(rows, isdVerifiedSeasons).filter(row => archiveSportForRecord(row) === sport &&
-    (!tab || archiveTeamForRecord(row) === tab));
+    (sport === "football" || !tab || archiveTeamForRecord(row) === tab));
 }
 
 export async function getSchoolSeasons(school) {

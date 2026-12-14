@@ -1,3 +1,4 @@
+import { schoolHref } from "../archiveCatalog.js";
 import { supabase } from "../supabaseClient.js";
 import { fetchSchoolArchiveRows } from "./schoolArchiveRows.js";
 import {
@@ -57,10 +58,8 @@ const elements = {
   dashboardQuickActions: document.getElementById("dashboardQuickActions"),
   insights: document.getElementById("insights"),
   kpiApproved: document.getElementById("kpiApproved"),
-  kpiMissing: document.getElementById("kpiMissing"),
   kpiPending: document.getElementById("kpiPending"),
   kpiRejected: document.getElementById("kpiRejected"),
-  kpiSports: document.getElementById("kpiSports"),
   limitedDashboardMessage: document.getElementById("limitedDashboardMessage"),
   limitedDashboardMeta: document.getElementById("limitedDashboardMeta"),
   limitedDashboardPanel: document.getElementById("limitedDashboardPanel"),
@@ -70,7 +69,6 @@ const elements = {
   pendingAccessPanel: document.getElementById("pendingAccessPanel"),
   readinessChip: document.getElementById("readinessChip"),
   schoolChip: document.getElementById("schoolChip"),
-  schoolDataLink: document.getElementById("schoolDataLink"),
   staffList: document.getElementById("staffList"),
   staffMessage: document.getElementById("staffMessage"),
   submissions: document.getElementById("submissions"),
@@ -112,17 +110,18 @@ async function init() {
 
   currentUser = profile;
   elements.schoolChip.textContent = profile.school_name || profile.school_id || "Your School";
-  if (elements.schoolDataLink) {
-    elements.schoolDataLink.href = buildSchoolDataHref();
-    elements.schoolDataLink.addEventListener("click", handleSchoolDataNavigation);
+  if (profile.school_id) {
+    document.getElementById("dashboardPublicSchool").href = `../${schoolHref(profile.school_id)}`;
   }
 
   elements.logout?.addEventListener("click", handleLogout);
 
   elements.tabs.forEach((tab) =>
     tab.addEventListener("click", () => {
-      elements.tabs.forEach((item) => item.classList.remove("active"));
-      tab.classList.add("active");
+      elements.tabs.forEach(item => {
+        item.classList.toggle("active", item === tab);
+        item.setAttribute("aria-pressed", String(item === tab));
+      });
       submissionFilter = tab.dataset.status || "all";
       renderSubmissions();
     })
@@ -140,18 +139,6 @@ async function init() {
 async function handleLogout() {
   await supabase.auth.signOut();
   window.location.href = "login.html";
-}
-
-function handleSchoolDataNavigation(event) {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-    return;
-  }
-  event.preventDefault();
-  window.location.assign(buildSchoolDataHref());
-}
-
-function buildSchoolDataHref() {
-  return new URL("school-data.html", window.location.href).toString();
 }
 
 function renderLimitedDashboard(profile) {
@@ -351,14 +338,10 @@ function updateKpis() {
   const pending = allSubmissions.filter((submission) => statusKey(submission.status) === "pending").length;
   const approved = allSubmissions.filter((submission) => statusKey(submission.status) === "approved").length;
   const rejected = allSubmissions.filter((submission) => statusKey(submission.status) === "rejected").length;
-  const withData = SPORTS.filter((sport) => sportsWithData.has(sport));
-  const missing = SPORTS.filter((sport) => !sportsWithData.has(sport));
 
   elements.kpiPending.textContent = String(pending);
   elements.kpiApproved.textContent = String(approved);
   elements.kpiRejected.textContent = String(rejected);
-  elements.kpiSports.textContent = String(withData.length);
-  elements.kpiMissing.textContent = String(missing.length);
 }
 
 function updateReadiness() {

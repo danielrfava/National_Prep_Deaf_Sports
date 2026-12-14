@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>School Data - NPDS</title>
   <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="portal-tabs.css" />
   <style>
     :root { --bg:#0b1118; --surface:#131d2a; --surface2:#0f1a28; --border:#2b3b4f; --text:#e6edf5; --muted:#9fb0c3; --accent:#17b897; --warn:#f8cf7b; --danger:#f28b82; }
     body { background: radial-gradient(1200px 700px at 20% -10%, #1b2b3b 0%, rgba(27,43,59,0) 55%), radial-gradient(900px 500px at 110% 10%, #16303f 0%, rgba(22,48,63,0) 50%), var(--bg); color: var(--text); min-height: 100vh; }
@@ -67,15 +68,16 @@
           <div class="brand-tag">School Data</div>
         </div>
       </a>
-      <nav class="nav">
-        <a class="nav-link" href="dashboard.html">Dashboard</a>
-        <a class="nav-link" href="submit-game.html">Submit Stats</a>
-      </nav>
       <button id="logoutBtn" class="logout" type="button">Logout</button>
     </div>
   </header>
 
   <main class="shell">
+    <nav class="portal-page-tabs" aria-label="School portal">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="submit-game.html">Submit stats</a>
+      <a href="school-data.html" aria-current="page">School data</a>
+    </nav>
     <section class="panel hero">
       <div class="hero-head">
         <div>
@@ -88,8 +90,6 @@
         </div>
       </div>
       <div class="actions">
-        <a href="dashboard.html" class="action">Back to Dashboard</a>
-        <a href="submit-game.html" class="action">Submit Stats</a>
         <a id="publicSchoolLink" href="../stats.html" class="action">Public Research</a>
       </div>
       <section id="stateNotice" class="state-notice" hidden>
